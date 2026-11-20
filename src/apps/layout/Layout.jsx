@@ -66,7 +66,6 @@ const AppLayout = () => {
 
     const topMenu = (<>
         <Link className='nav-item' to="/agTap" >AgTAP</Link>
-        {/*<Link className='nav-item' to="/apps/agWqPlanAdminPanel" >Ag WQPlan Admin</Link> */}
         <Link className='nav-item' to="/tools" >Tools</Link>
         <Link className='nav-item' to="/resources">Resources</Link>
         <Link className='nav-item' to="/about">About</Link>

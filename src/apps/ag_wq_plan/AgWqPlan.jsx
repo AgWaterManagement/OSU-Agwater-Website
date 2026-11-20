@@ -12,7 +12,8 @@ import PracticesGuide from './PracticesGuide';
 import PageRating from '../../components/page_rating/PageRating';
 import VFSGuide from './Guides/VFSGuide';
 import WQCalculators from './calculators/WQCalculators';
-
+import AdminPanel from './AdminPanel';
+ 
 const { Content, Footer } = Layout;
 const { Title, Text, Paragraph, Link } = Typography;
 const API_BASE = 'https://agwater.org:5556';
@@ -248,6 +249,7 @@ const AgWqPlan = () => {
       selected_concerns: _selectedConcerns?.toString() || '',
       selected_questions: _selectedQuestions?.toString() || '',
       selected_practices: _selectedPractices?.toString() || '',
+      practice_notes: currentPlan?.report_data?.practice_notes || '',
     };
 
     const record = {
@@ -417,13 +419,25 @@ const AgWqPlan = () => {
           )}
           <br/>
 
-          <Menu onClick={({ key }) => setCurrentMode(key)} selectedKeys={[currentMode]} mode="horizontal" items={[
+          {userRole === 'admin' ? (
+            <Menu onClick={({ key }) => setCurrentMode(key)} selectedKeys={[currentMode]} mode="horizontal" items={[
+            { label: 'My Plans', key: 'my_plans' },
+            { label: 'Guides', key: 'guides' },
+            { label: 'Maps', key: 'maps' },
+            { label: 'Calculators', key: 'calculators' },
+            { label: 'Admin Panel', key: 'admin_panel' },
+            ]}
+          />
+          ) : (
+            <Menu onClick={({ key }) => setCurrentMode(key)} selectedKeys={[currentMode]} mode="horizontal" items={[
             { label: 'My Plans', key: 'my_plans' },
             { label: 'Guides', key: 'guides' },
             { label: 'Maps', key: 'maps' },
             { label: 'Calculators', key: 'calculators' },
             ]}
-          />
+            />
+          )}
+
 
           <Spin spinning={loadingData} tip="Loading planner data...">
 
@@ -485,6 +499,9 @@ const AgWqPlan = () => {
               <Maps currentPlan={currentPlan} />
             )}
 
+            {currentMode == 'admin_panel' && (
+              <AdminPanel />
+            )}
 
 
 

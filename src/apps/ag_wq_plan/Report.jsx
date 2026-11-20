@@ -293,6 +293,13 @@ const Report = ({
 
         <Divider />
 
+        <Title level={4}>Practice Notes</Title>
+        <Paragraph style={{ whiteSpace: 'pre-wrap' }}>
+          {currentPlan.report_data.practice_notes || 'No practice notes provided.'}
+        </Paragraph>
+
+        <Divider />
+
         <Paragraph>
           This summary can be shared with landowners, SWCD staff, or ODA Water Quality Staff as a starting
           point for a conservation plan or compliance follow‑up.
@@ -314,7 +321,7 @@ const Report = ({
       
       <Button type="primary" onClick={savePlan}
         disabled={(currentPlan === null || userName === null || userName === 'Guest')}>
-        Save Report
+        Save Plan Updates
       </Button>
       </>
       )}
@@ -348,6 +355,7 @@ Report.propTypes = {
       selected_concerns: PropTypes.arrayOf(PropTypes.string),
       selected_questions: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
       selected_goals: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
+      practice_notes: PropTypes.string,
       selected_practices: PropTypes.arrayOf(PropTypes.oneOfType([
         PropTypes.string,
         PropTypes.number,

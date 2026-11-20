@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import { useMemo } from 'react';
-import { Button, Checkbox, Divider, Typography } from 'antd';
+import { Button, Checkbox, Divider, Input, Typography } from 'antd';
 import ValidationError from './ValidationError';
 
 const { Title, Paragraph } = Typography;
@@ -128,6 +128,29 @@ const StepConditions = ({
           </Checkbox.Group>
           
           <Divider />
+          
+			<Title level={4}>Conditions Notes</Title>
+			<Paragraph>
+				<Input.TextArea
+					aria-label="Conditions Notes"
+					placeholder="Add notes about the selected conditions..."
+					rows={5}
+					value={currentPlan?.report_data?.conditions_notes || ''}
+					onChange={(event) => {
+						isDirty.current = true;
+						setCurrentPlan((previousPlan) => ({
+							...previousPlan,
+							report_data: {
+								...previousPlan.report_data,
+								conditions_notes: event.target.value,
+							},
+						}));
+					}}
+				/>
+			</Paragraph>
+			<Divider />
+          
+          
           <Button type="primary" style={{ marginBottom: 16, marginLeft: 16 }}
                   onClick={() => { savePlan(); }}
                   disabled={(currentPlan === null || userName === null || userName === 'Guest' 

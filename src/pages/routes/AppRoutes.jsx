@@ -45,7 +45,6 @@ import GetSensorObservations from '../../pages/get_sensor_observations/GetSensor
 
 import AgWqPlan from '../../apps/ag_wq_plan/AgWqPlan';
 import AgWqPlanEditor from '../../apps/ag_wq_plan/AgWqPlanEditor';
-import AgWqPlanAdminPanel from '../../apps/ag_wq_plan/AgWqPlanAdminPanel';
 
 import NewExperiment from '../../pages/new_experiment/NewExperiment';
 import NeedsAssessment from '../../components/needs_assessment/NeedsAssessment';
@@ -84,7 +83,6 @@ const AppRoutes = () => (
 
         <Route path="/apps/agWqPlan" element={<AgWqPlan />} />
         <Route path="/apps/agWqPlanEditor" element={<AgWqPlanEditor />} />
-        <Route path="/apps/agWqPlanAdminPanel" element={<AgWqPlanAdminPanel />} />
 
         <Route path="/apps/agSNA" element={<AgSNA />} />        
         <Route path="/apps/wotus" element={<Wotus />} />

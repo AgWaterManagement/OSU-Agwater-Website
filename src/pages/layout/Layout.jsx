@@ -66,11 +66,9 @@ const AppLayout = () => {
 
     const topMenu = (<>
         <Link className='nav-item' to="/agTap" >AgTAP</Link>
-        {/*<Link className='nav-item' to="/apps/agWqPlanAdminPanel" >Ag WQPlan Admin</Link> */}
         <Link className='nav-item' to="/tools" >Tools</Link>
         <Link className='nav-item' to="/resources">Resources</Link>
         <Link className='nav-item' to="/about">About</Link>
-        {/* <Link className='nav-item' to="/login">Login</Link> */}
         <Link className='nav-item' to="/search"><SearchOutlined /></Link>
         <Dropdown menu={themeMenu} trigger={['click']} placement="bottomRight">
             <span className='nav-item' style={{ marginRight: '1em', cursor: 'pointer' }}>

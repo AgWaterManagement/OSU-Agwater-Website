@@ -1,10 +1,10 @@
 import PropTypes from 'prop-types';
 import { useMemo } from 'react';
-import { Button, Checkbox, Divider, Typography } from 'antd';
+import { Button, Checkbox, Divider, Typography, Input } from 'antd';
 
 import ValidationError from './ValidationError';
 
-const { Paragraph } = Typography;
+const { Paragraph, Title } = Typography;
 
 // Step 3: Select desired goals and benefits from implementing practices
 // Props:
@@ -75,6 +75,29 @@ const StepGoals = ({
       </Paragraph>
 
       <Divider />
+
+
+			<Title level={4}>Goals Notes</Title>
+			<Paragraph>
+				<Input.TextArea
+					aria-label="Goals Notes"
+					placeholder="Add notes about the selected goals..."
+					rows={5}
+					value={currentPlan?.report_data?.goal_notes || ''}
+					onChange={(event) => {
+						isDirty.current = true;
+						setCurrentPlan((previousPlan) => ({
+							...previousPlan,
+							report_data: {
+								...previousPlan.report_data,
+								goal_notes: event.target.value,
+							},
+						}));
+					}}
+				/>
+			</Paragraph>
+			<Divider />
+
       <Button type="primary" style={{ marginBottom: 16, marginLeft: 16 }}
               onClick={() => { savePlan(); }}
               disabled={(currentPlan === null || userName === null || userName === 'Guest'

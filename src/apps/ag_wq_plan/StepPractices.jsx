@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 
 import PropTypes from 'prop-types';
-import { Alert, Button, Card, Collapse, Divider, Typography, Checkbox, Carousel, Tag } from 'antd';
+import { Alert, Button, Card, Collapse, Divider, Typography, Checkbox, Carousel, Tag, Input } from 'antd';
 import ComplianceInfo from './ComplianceInfo';
 import ValidationError from './ValidationError';
 import ChatResponse from '../../components/chat_response/ChatReponse';
@@ -76,14 +76,14 @@ const StepPractices = ({
 	};
 
 	async function generatePlainLanguageSummary(matchingRules) {
-		let _prompt = 'Generate a plain language summary of the following agricultural water quality rules: ';
-
+		let _prompt = 'Generate a plain language summary of the following agricultural water quality rules. ';
+		_prompt += 'Do not include any additional information or commentary.  Only summarize the rules in plain language.  Do not pose any followup questions.  Rules are\n:';
+	
 		for (const rule of matchingRules) {
 			_prompt += displayValue(rule.CATEGORY);
 			_prompt += ': ';
 			_prompt += displayValue(rule['Oregon Administrative Rules (OAR)']);
 			_prompt += '\n';
-			_prompt += 'Do not include any additional information or commentary.  Only summarize the rules in plain language.  Do not pose any followup questions.';
 		}
 
 		prompt.current = _prompt;
@@ -110,6 +110,7 @@ const StepPractices = ({
 				{showSummary && (
 					<>
 					<ChatResponse prompt={prompt.current} />
+					<br/>
 					</>
 				)}
 				<Collapse items={matchingRules.map((rule, index) => ({
@@ -216,6 +217,7 @@ const StepPractices = ({
 							</Paragraph>
 							<ComplianceInfo practice={p} userRole={userRole} />
 
+							{/*
 							<Carousel arrows infinite={false} style={{ width: 400, height: 400 }}>
 								<div>
 									<img src="/images/AgWqPlan/OIP-1912167953.jpg" alt="Practice image 1" style={carouselContentStyle} />
@@ -231,15 +233,35 @@ const StepPractices = ({
 									<h3 style={carouselContentStyle}>4</h3>
 								</div>
 							</Carousel>
-
-
-
+*/}
 						</Card>
 					</Collapse.Panel>
 				))}
 			</Collapse>
 
 			<Divider />
+
+			<Title level={4}>Practice Notes</Title>
+			<Paragraph>
+				<Input.TextArea
+					aria-label="Practice Notes"
+					placeholder="Add notes about the selected practices..."
+					rows={5}
+					value={currentPlan?.report_data?.practice_notes || ''}
+					onChange={(event) => {
+						isDirty.current = true;
+						setCurrentPlan((previousPlan) => ({
+							...previousPlan,
+							report_data: {
+								...previousPlan.report_data,
+								practice_notes: event.target.value,
+							},
+						}));
+					}}
+				/>
+			</Paragraph>
+			<Divider />
+
 			<Button type="primary" style={{ marginBottom: 16, marginLeft: 16 }}
 				onClick={() => { savePlan(); }}
 				disabled={(currentPlan === null || userName === null || userName === 'Guest'
@@ -257,6 +279,7 @@ StepPractices.propTypes = {
 		report_data: PropTypes.shape({
 			selected_questions: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
 			selected_practices: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
+			practice_notes: PropTypes.string,
 			agwqm_area: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
 		}).isRequired,
 	}).isRequired,

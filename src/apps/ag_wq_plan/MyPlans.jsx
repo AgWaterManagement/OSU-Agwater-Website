@@ -127,6 +127,7 @@ const MyPlans = ({
                 selected_concerns: [],
                 selected_questions: [],
                 selected_practices: [],
+                practice_notes: "",
             },
         });
 

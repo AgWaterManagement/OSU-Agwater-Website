@@ -69,7 +69,7 @@ const toolsData = [
          (ET, ET0), precipitation, and net irrigation water requirement (NIWR) for the selected crop.
         </>),
         keywords: ['irrigation', 'measurement', 'pumping', 'soil water', 'performance'],
-        link: '/apps/oregoncropwateruset',
+        link: '/apps/oregoncropwateruse',
         status: 'live'
       }, 
       {
