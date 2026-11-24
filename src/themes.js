@@ -61,6 +61,7 @@ export const darkTheme = {
         Input: {
             colorText: '#1c1c1c',
             addonBg: 'lightgrey',
+            colorBgContainer: '#d5d5d5',
         },
         Layout: {
             footerBgr: '#1c1c1c',
@@ -75,8 +76,9 @@ export const darkTheme = {
         Modal: {
             titleColor: '#F2F2F2',
             contentBg: '#2c2b2b',
-            headerBg: '#565656',
+            headerBg: '#2c2b2b',
             colorBgElevated: 'darkslategray',
+            colorIcon: '#fefefe',
         },
         Menu: {
             itemBg: 'rgba(36, 36, 36, 0.8)',
@@ -152,6 +154,7 @@ export const darkTheme = {
             colorErrorBg: '#6d3a3fbe',
             colorInfoBg: '#2b1d11',
         },
+
         TreeSelect: {
             colorText: 'black',
         },

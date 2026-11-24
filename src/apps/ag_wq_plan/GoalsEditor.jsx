@@ -52,7 +52,10 @@ const GoalsEditor = ({ apiBase }) => {
   // Handle opening edit modal
   const handleEdit = (goal) => {
     setEditingGoals(goal);
-    form.setFieldsValue({ goal: goal.goal || goal });
+    form.resetFields();
+    form.setFieldsValue({
+      goal: typeof goal === 'string' ? goal : goal.goal,
+    });
     setModalVisible(true);
   };
 
@@ -199,11 +202,11 @@ const GoalsEditor = ({ apiBase }) => {
             onFinish={handleSave}
           >
             <Form.Item
-              name="name"
-              label="Goals Name"
+              name="goal"
+              label="Goal"
               rules={[{ required: true, message: 'Please enter goal' }]}
             >
-              <Input placeholder="Enter goal name (e.g., Wheat, Grazing)" />
+              <Input placeholder="Enter goal text" />
             </Form.Item>
 
             <div style={{ textAlign: 'right', marginTop: 16 }}>

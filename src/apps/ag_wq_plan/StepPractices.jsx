@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 
 import PropTypes from 'prop-types';
-import { Alert, Button, Card, Collapse, Divider, Typography, Checkbox, Carousel, Tag, Input } from 'antd';
+import { Alert, Button, Card, Collapse, Divider, Typography, Checkbox, Carousel, Tag, Input, Spin } from 'antd';
 import ComplianceInfo from './ComplianceInfo';
 import ValidationError from './ValidationError';
 import ChatResponse from '../../components/chat_response/ChatReponse';
+import { secrets } from '../../secrets.js';
 const { Title, Paragraph, Text } = Typography;
 
 const displayValue = (value, fallback = 'Not provided') => {
@@ -36,7 +37,11 @@ const StepPractices = ({
 }) => {
 
 	const [showSummary, setShowSummary] = useState(false);
+	const [practiceImages, setPracticeImages] = useState({});
+	const [loadingPracticeImages, setLoadingPracticeImages] = useState({});
+	const practiceImageCache = useRef({});
 	const prompt = useRef('');
+
 
 	// Recommend practices based on selected questions
 	const recommendedPractices = useMemo(() => {
@@ -70,15 +75,55 @@ const StepPractices = ({
 		});
 	};
 
-	const carouselContentStyle = {
-		width: '100%',
-		height: '100%',
+	const fetchPracticeImages = async (practice) => {
+		const shortTitle = practice.short_title || practice.title;
+		if (!shortTitle) return;
+		if (practiceImageCache.current[shortTitle]) {
+			setPracticeImages((current) => ({
+				...current,
+				[shortTitle]: practiceImageCache.current[shortTitle],
+			}));
+			return;
+		}
+
+		setLoadingPracticeImages((current) => ({ ...current, [shortTitle]: true }));
+		try {
+			const response = await fetch(
+				`https://agwater.org:5556/agwqplan/images?keywords=${encodeURIComponent(shortTitle)}`,
+				{ headers: { 'X-API-Key': secrets.agwater_api_key } },
+			);
+			const body = await response.json();
+			if (!response.ok || body.success === false) {
+				throw new Error(body.error || 'Unable to load practice images.');
+			}
+
+			const images = (body.images || body.data || [])
+				.map((image) => {
+					const filename = image.filename || image.file_name || image.name || '';
+					return {
+						...image,
+						filename,
+						url: image.url || (filename
+							? `https://agwater.org:5556/image?path=ag_wqplan/practice_images&file=${encodeURIComponent(filename)}`
+							: ''),
+					};
+				})
+				.filter((image) => Boolean(image.url));
+			practiceImageCache.current[shortTitle] = images;
+			setPracticeImages((current) => ({ ...current, [shortTitle]: images }));
+		} catch (error) {
+			console.error('Error loading practice images:', error);
+			practiceImageCache.current[shortTitle] = [];
+			setPracticeImages((current) => ({ ...current, [shortTitle]: [] }));
+		} finally {
+			setLoadingPracticeImages((current) => ({ ...current, [shortTitle]: false }));
+		}
 	};
 
 	async function generatePlainLanguageSummary(matchingRules) {
 		let _prompt = 'Generate a plain language summary of the following agricultural water quality rules. ';
 		_prompt += 'Do not include any additional information or commentary.  Only summarize the rules in plain language.  Do not pose any followup questions.  Rules are\n:';
-	
+
 		for (const rule of matchingRules) {
 			_prompt += displayValue(rule.CATEGORY);
 			_prompt += ': ';
@@ -109,8 +154,8 @@ const StepPractices = ({
 				</Paragraph>
 				{showSummary && (
 					<>
-					<ChatResponse prompt={prompt.current} />
-					<br/>
+						<ChatResponse prompt={prompt.current} />
+						<br />
 					</>
 				)}
 				<Collapse items={matchingRules.map((rule, index) => ({
@@ -162,89 +207,120 @@ const StepPractices = ({
 				</Paragraph>
 			)}
 
-			<Collapse accordion>
-				{recommendedPractices.map((p) => (
-					<Collapse.Panel
-						key={p.id}
-						header={
-							<span>
-								<span
-									onClick={(event) => event.stopPropagation()}
-									onKeyDown={(event) => event.stopPropagation()}
-									role="presentation"
-								>
-									<Checkbox
-										checked={currentPlan?.report_data?.selected_practices?.includes(p.id) || false}
-										onChange={() => togglePractice(p.id)}
-										style={{ marginRight: 8 }}
-									/>
+			<Collapse
+				accordion
+				onChange={(activeKey) => {
+					const practiceId = Array.isArray(activeKey) ? activeKey[0] : activeKey;
+					const practice = recommendedPractices.find((item) => String(item.id) === String(practiceId));
+					if (practice) fetchPracticeImages(practice);
+				}}
+			>
+				{recommendedPractices.map((p) => {
+					const shortTitle = p.short_title || p.title;
+					const images = practiceImages[shortTitle] || [];
+					return (
+						<Collapse.Panel
+							key={p.id}
+							header={
+								<span>
+									<span
+										onClick={(event) => event.stopPropagation()}
+										onKeyDown={(event) => event.stopPropagation()}
+										role="presentation"
+									>
+										<Checkbox
+											checked={currentPlan?.report_data?.selected_practices?.includes(p.id) || false}
+											onChange={() => togglePractice(p.id)}
+											style={{ marginRight: 8 }}
+										/>
+									</span>
+									{/* <Text strong>{p.id}</Text> – {p.title} */}
+									<Text strong style={{ color: 'yellow' }}>{displayValue(p.title)}</Text>
 								</span>
-								{/* <Text strong>{p.id}</Text> – {p.title} */}
-								<Text strong style={{ color: 'yellow' }}>{displayValue(p.title)}</Text>
-							</span>
-						}
-					>
-						<Card style={{ width: '100%' }}>
-							<Paragraph>
-								<Text strong>Category:</Text> {displayValue(p.category)}
-							</Paragraph>
-							<Paragraph>
-								<Text strong>Helps water quality:</Text>{' '}
-								{(p.helps || []).map((help, index) => (
-									<Tag key={`${p.id}-help-${index}`}>{displayValue(help)}</Tag>
-								))}
-							</Paragraph>
-							<Paragraph>
-								<Text strong>How it helps (ecosystem benefit):</Text> {displayValue(p.ecosystem_benefits)}
-							</Paragraph>
-							<Paragraph>
-								<Text strong>Costs (potential):</Text> {displayValue(p.costs)}
-							</Paragraph>
-							<Paragraph>
-								<Text strong>Benefits (potential):</Text> {displayValue(p.benefits)}
-							</Paragraph>
-							<Paragraph>
-								<Text strong>References:</Text>
-								<ul style={{ paddingLeft: 20, margin: 0 }}>
-									{(p.links || []).map((link, index) => (
-										<li key={link.url || `${p.id}-link-${index}`}>
-											<a href={typeof link.url === 'string' ? link.url : '#'} target="_blank" rel="noreferrer">
-												{displayValue(link.label)}
-											</a>
-										</li>
+							}
+						>
+							<Card style={{ width: '100%' }}>
+								<Paragraph>
+									<Text strong>Category:</Text> {displayValue(p.category)}
+								</Paragraph>
+								<Paragraph>
+									<Text strong>Helps water quality:</Text>{' '}
+									{(p.helps || []).map((help, index) => (
+										<Tag key={`${p.id}-help-${index}`}>{displayValue(help)}</Tag>
 									))}
-								</ul>
-							</Paragraph>
-							<ComplianceInfo practice={p} userRole={userRole} />
+								</Paragraph>
+								<Paragraph>
+									<Text strong>How it helps (ecosystem benefit):</Text> {displayValue(p.ecosystem_benefits)}
+								</Paragraph>
+								<Paragraph>
+									<Text strong>Costs (potential):</Text> {displayValue(p.costs)}
+								</Paragraph>
+								<Paragraph>
+									<Text strong>Benefits (potential):</Text> {displayValue(p.benefits)}
+								</Paragraph>
+								<Paragraph>
+									<Text strong>References:</Text>
+									<ul style={{ paddingLeft: 20, margin: 0 }}>
+										{(p.links || []).map((link, index) => (
+											<li key={link.url || `${p.id}-link-${index}`}>
+												<a href={typeof link.url === 'string' ? link.url : '#'} target="_blank" rel="noreferrer">
+													{displayValue(link.label)}
+												</a>
+											</li>
+										))}
+									</ul>
+								</Paragraph>
+								<ComplianceInfo practice={p} userRole={userRole} />
 
-							{/*
-							<Carousel arrows infinite={false} style={{ width: 400, height: 400 }}>
-								<div>
-									<img src="/images/AgWqPlan/OIP-1912167953.jpg" alt="Practice image 1" style={carouselContentStyle} />
-									<h3 style={carouselContentStyle}>1</h3>
-								</div>
-								<div>
-									<h3 style={carouselContentStyle}>2</h3>
-								</div>
-								<div>
-									<h3 style={carouselContentStyle}>3</h3>
-								</div>
-								<div>
-									<h3 style={carouselContentStyle}>4</h3>
-								</div>
-							</Carousel>
-*/}
-						</Card>
-					</Collapse.Panel>
-				))}
+								<Spin spinning={Boolean(loadingPracticeImages[shortTitle])}>
+									{images.length > 0 ? (
+										<>
+											<Text strong>Images:</Text>
+											<Carousel
+												key={`${shortTitle}-${images.map((image) => image.id || image.filename).join('-')}`}
+												arrows={images.length > 1}
+												dots={images.length > 1}
+												slidesToShow={2}
+												slidesToScroll={1}
+												infinite={true}
+												dotPosition="bottom"
+												style={{ width: '100%', minHeight: 440 }}
+											>
+												{images.map((image, index) => (
+													<div key={image.id || image.filename } >
+														<div  key={index} style={{  margin:'3em' }}>
+														<img
+															src={image.url}
+															alt={image.title || `${displayValue(p.title)} image ${index + 1}`}
+															style={{ width: '100%', height: 400, objectFit: 'contain' }}
+														/>
+														{(image.title || image.description) && (
+															<div style={{ padding: '8px 0', textAlign: 'center' }}>
+																<Text strong>{image.title}</Text>
+																{image.description && <Paragraph style={{ marginBottom: 0 }}>{image.description}</Paragraph>}
+															</div>
+														)}
+														</div>
+													</div>
+												))}
+											</Carousel>
+										</>
+									) : (!loadingPracticeImages[shortTitle] && (
+										<Text type="secondary">No images are associated with this practice.</Text>
+									))}
+								</Spin>
+							</Card>
+						</Collapse.Panel>
+					);
+				})}
 			</Collapse>
 
 			<Divider />
 
-			<Title level={4}>Practice Notes</Title>
+			<Title level={4}>Practices Notes</Title>
 			<Paragraph>
 				<Input.TextArea
-					aria-label="Practice Notes"
+					aria-label="Practices Notes"
 					placeholder="Add notes about the selected practices..."
 					rows={5}
 					value={currentPlan?.report_data?.practice_notes || ''}
@@ -275,6 +351,7 @@ const StepPractices = ({
 };
 
 StepPractices.propTypes = {
+	userName: PropTypes.string,
 	currentPlan: PropTypes.shape({
 		report_data: PropTypes.shape({
 			selected_questions: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
@@ -296,6 +373,7 @@ StepPractices.propTypes = {
 		PropTypes.shape({
 			id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
 			title: PropTypes.string,
+			short_title: PropTypes.string,
 			tags: PropTypes.arrayOf(PropTypes.string),
 			help: PropTypes.arrayOf(PropTypes.string),
 			helps: PropTypes.arrayOf(PropTypes.string),

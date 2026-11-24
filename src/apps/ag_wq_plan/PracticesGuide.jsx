@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Row, Col, Card, Collapse, Empty, Input, Select, Space, Tag, Typography, Divider } from 'antd';
+import { Row, Col, Card, Collapse, Carousel, Empty, Input, Select, Space, Tag, Typography, Divider, Spin } from 'antd';
+import { secrets } from '../../secrets.js';
 
 const { Search } = Input;
 const { Paragraph, Text, Title } = Typography;
@@ -15,6 +16,7 @@ const flattenPracticeText = (practice) => {
 	const parts = [
 		practice.id,
 		practice.title,
+		practice.short_title,
 		practice.category,
 		practice.ecosystemBenefits,
 		practice.ecosystem_benefits,
@@ -22,7 +24,7 @@ const flattenPracticeText = (practice) => {
 		practice.benefits,
 		practice.complianceNotes,
 		practice.compliance_notes,
-		...(Array.isArray(practice.helps) ? practice.helps : []),
+		...(Array.isArray(practice.concerns_addressed) ? practice.concerns_addressed : []),
 		...(Array.isArray(practice.tags) ? practice.tags : []),
 		...(Array.isArray(practice.tmdls) ? practice.tmdls : []),
 	];
@@ -37,6 +39,9 @@ const getPracticeDescription = (practice, camelKey, snakeKey) => {
 const PracticesGuide = ({ practicesData, title = 'Practices Guide', description }) => {
 	const [searchText, setSearchText] = useState('');
 	const [selectedCategory, setSelectedCategory] = useState('all');
+	const [practiceImages, setPracticeImages] = useState({});
+	const [loadingPracticeImages, setLoadingPracticeImages] = useState({});
+	const practiceImageCache = useRef({});
 
 	const categoryOptions = useMemo(() => {
 		const categories = new Set();
@@ -66,24 +71,73 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
 		});
 	}, [practicesData, searchText, selectedCategory]);
 
+	const fetchPracticeImages = async (practice) => {
+		const shortTitle = practice.short_title || practice.title;
+		if (!shortTitle) return;
+
+		if (practiceImageCache.current[shortTitle]) {
+			setPracticeImages((current) => ({
+				...current,
+				[shortTitle]: practiceImageCache.current[shortTitle],
+			}));
+			return;
+		}
+
+		setLoadingPracticeImages((current) => ({ ...current, [shortTitle]: true }));
+		try {
+			const response = await fetch(
+				`https://agwater.org:5556/agwqplan/images?keywords=${encodeURIComponent(shortTitle)}`,
+				{ headers: { 'X-API-Key': secrets.agwater_api_key } },
+			);
+			const body = await response.json();
+			if (!response.ok || body.success === false) {
+				throw new Error(body.error || 'Unable to load practice images.');
+			}
+
+			const images = (body.images || body.data || [])
+				.map((image) => {
+					const filename = image.filename || image.file_name || image.name || '';
+					return {
+						...image,
+						filename,
+						url: image.url || (filename
+							? `https://agwater.org:5556/image?path=ag_wqplan/practice_images&file=${encodeURIComponent(filename)}`
+							: ''),
+					};
+				})
+				.filter((image) => Boolean(image.url));
+
+			practiceImageCache.current[shortTitle] = images;
+			setPracticeImages((current) => ({ ...current, [shortTitle]: images }));
+		} catch (error) {
+			console.error('Error loading practice images:', error);
+			practiceImageCache.current[shortTitle] = [];
+			setPracticeImages((current) => ({ ...current, [shortTitle]: [] }));
+		} finally {
+			setLoadingPracticeImages((current) => ({ ...current, [shortTitle]: false }));
+		}
+	};
+
 	const renderPracticeBody = (practice) => {
-		const helps = Array.isArray(practice?.helps) ? practice.helps : [];
+		const concerns_addressed = Array.isArray(practice?.concerns_addressed) ? practice.concerns_addressed : [];
 		const links = Array.isArray(practice?.links) ? practice.links : [];
 		const tags = Array.isArray(practice?.tags) ? practice.tags : [];
 		const tmdls = Array.isArray(practice?.tmdls) ? practice.tmdls : [];
-        
+		const shortTitle = practice?.short_title || practice?.title;
+		const images = practiceImages[shortTitle] || [];
+
 		return (
 			<Card size="small" style={{ marginTop: 8 }}>
 				<Paragraph style={{ marginBottom: 8 }}>
 					<Text strong>Category:</Text> {practice?.category || 'Uncategorized'}
 				</Paragraph>
 
-				{helps.length > 0 && (
+				{concerns_addressed.length > 0 && (
 					<Paragraph style={{ marginBottom: 8 }}>
-						<Text strong>Helps with:</Text>{' '}
+						<Text strong>Concerns Addressed:</Text>{' '}
 						<Space wrap>
-							{helps.map((item) => (
-								<Tag key={item}>{item}</Tag>
+							{concerns_addressed.map((item) => (
+								<Tag color="green"  key={item}>{item}</Tag>
 							))}
 						</Space>
 					</Paragraph>
@@ -132,7 +186,46 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
     					<div><Title level={5    }>Compliance notes</Title></div>
     					<div> {practice?.complianceNotes ?? practice?.compliance_notes}</div>
 	                </Col>
-                </Row>    
+                </Row>
+
+				<Divider />
+				<Title level={5}>Images</Title>
+				<div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+				<Spin spinning={Boolean(loadingPracticeImages[shortTitle])}>
+					{images.length > 0 ? (
+						<Carousel
+							key={`${shortTitle}-${images.map((image) => image.id || image.filename).join('-')}`}
+							arrows={images.length > 1}
+							dots={images.length > 1}
+							infinite={false}
+							slidesToShow={1}
+							slidesToScroll={1}
+							style={{ width: '100%', maxWidth: 600, minHeight: 440 }}
+						>
+							{images.map((image, index) => (
+								<div key={image.id || image.filename || index}>
+									<div key={index} style={{margin: '3em'}}>
+
+									<img
+										src={image.url}
+										alt={image.title || `${practice.title || 'Practice'} image ${index + 1}`}
+										style={{ width: '100%', height: 400, objectFit: 'contain' }}
+									/>
+									{(image.title || image.description) && (
+										<div style={{ padding: '8px 0', textAlign: 'center' }}>
+											{image.title && <Text strong>{image.title}</Text>}
+											{image.description && <Paragraph style={{ marginBottom: 0 }}>{image.description}</Paragraph>}
+										</div>
+									)}
+									</div>
+								</div>
+							))}
+						</Carousel>
+					) : (!loadingPracticeImages[shortTitle] && (
+						<Text type="secondary">No images are available for this practice.</Text>
+					))}
+				</Spin>
+				</div>
 
 				{links.length > 0 && (
 					<Paragraph style={{ marginBottom: 0 }}>
@@ -175,6 +268,7 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
 						style={{ width: 'min(32rem, 100%)' }}
 					/>
 
+					<span>Context Category:&nbsp;
 					<Select
 						value={selectedCategory}
 						onChange={setSelectedCategory}
@@ -183,7 +277,7 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
 							{ label: 'All categories', value: 'all' },
 							...categoryOptions.map((category) => ({ label: category, value: category })),
 						]}
-					/>
+					/></span>
 				</Space>
 
 				<Paragraph style={{ marginBottom: 0 }}>
@@ -195,6 +289,13 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
 				) : (
 					<Collapse
 						accordion={false}
+						onChange={(activeKeys) => {
+							const keys = Array.isArray(activeKeys) ? activeKeys : [activeKeys];
+							keys.forEach((practiceId) => {
+								const practice = filteredPractices.find((item) => String(item.id) === String(practiceId));
+								if (practice) fetchPracticeImages(practice);
+							});
+						}}
 						items={filteredPractices.map((practice) => ({
 							key: practice.id,
 							label: (
@@ -218,8 +319,9 @@ PracticesGuide.propTypes = {
 	practicesData: PropTypes.arrayOf(PropTypes.shape({
 		id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
 		title: PropTypes.string,
+		short_title: PropTypes.string,
 		category: PropTypes.string,
-		helps: PropTypes.arrayOf(PropTypes.string),
+		concerns_addressed: PropTypes.arrayOf(PropTypes.string),
 		ecosystemBenefits: PropTypes.string,
 		ecosystem_benefits: PropTypes.string,
 		costs: PropTypes.string,

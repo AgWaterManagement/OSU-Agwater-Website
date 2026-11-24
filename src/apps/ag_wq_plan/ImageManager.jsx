@@ -13,19 +13,20 @@ const { TextArea } = Input;
 const { Text, Title } = Typography;
 
 const normalizeImage = (image) => {
-  const fileName = image.file_name || image.filename || image.name || '';
+  const fileName = image.filename || '';
   const url = image.url || (fileName
     ? `https://agwater.org:5556/image?path=ag_wqplan/practice_images&file=${encodeURIComponent(fileName)}`
     : '');
 
   return {
     ...image,
-    file_name: fileName,
+    filename: fileName,
     title: image.title || fileName,
+    source: image.source || '',
     description: image.description || '',
-    practice_tags: Array.isArray(image.practice_tags)
-      ? image.practice_tags
-      : String(image.practice_tags || '').split(',').map((tag) => tag.trim()).filter(Boolean),
+    keywords: Array.isArray(image.keywords)
+      ? image.keywords
+      : String(image.keywords || '').split(',').map((tag) => tag.trim()).filter(Boolean),
     url,
   };
 };
@@ -41,6 +42,7 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
   const [preview, setPreview] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [practiceFilter, setPracticeFilter] = useState(null);
+  const [searchText, setSearchText] = useState('');
 
   const headers = { 'X-API-Key': secrets.agwater_api_key };
 
@@ -106,16 +108,16 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
     }
     setUploading(true);
     try {
-      const data = new FormData();
-      data.append('file', pendingFile);
-      data.append('title', values.title || pendingFile.name);
-      data.append('description', values.description || '');
-      data.append('practice_tags', JSON.stringify(values.practice_tags || []));
+      const formData = new FormData();
+      formData.append("file", pendingFile);
+      formData.append("title", values.title || pendingFile.name);
+      formData.append("description", values.description || '');
+      formData.append("keywords", JSON.stringify(values.keywords || []));
 
-      const response = await fetch(`${apiBase}/agwqplan/practice/images`, {
-        method: 'PUT',
-        headers,
-        body: data,
+      const response = await fetch(`${apiBase}/agwqplan/images`, {
+        method: "POST",
+        headers: { ...headers },
+        body: formData
       });
       const body = await response.json();
       if (!response.ok || body.success === false) {
@@ -133,20 +135,22 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
 
   const saveMetadata = async () => {
     try {
-      const response = await fetch(`${apiBase}/agwqplan/practice/images`, {
-        method: 'PUT',
-        headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify([{
+        const payload = JSON.stringify([{
           id: preview.id,
-          file_name: preview.file_name,
           title: preview.title,
           description: preview.description,
-          practice_tags: preview.practice_tags,
-        }]),
+          source: preview.source,
+          keywords: preview.keywords,
+        }]);
+
+      const response = await fetch(`${apiBase}/agwqplan/images`, {
+        method: 'PUT',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: payload
       });
       const body = await response.json();
       if (!response.ok || body.success === false) throw new Error(body.error || 'Unable to save changes.');
-      message.success('Image tags updated.');
+      message.success('Image information updated.');
       setPreview(null);
       await fetchImages();
     } catch (error) {
@@ -157,7 +161,7 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
   const deleteImage = async (image) => {
     try {
       const query = `id=${encodeURIComponent(image.id || '')}&file_name=${encodeURIComponent(image.file_name || '')}`;
-      const response = await fetch(`${apiBase}/agwqplan/practice/images?${query}`, {
+      const response = await fetch(`${apiBase}/agwqplan/images?${query}`, {
         method: 'DELETE',
         headers,
       });
@@ -172,23 +176,46 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
   };
 
   const practiceOptions = practices.map((practice) => {
-    const title = practice.title || practice.name || practice.label || practice.id;
+    const title = practice.short_title || practice.title || practice.id;
     return { label: title, value: title };
   });
 
-  const availableFilterOptions = Array.from(new Set([
-    ...practiceOptions.map((option) => option.value),
-    ...images.flatMap((image) => image.practice_tags || []),
-  ])).map((title) => ({ label: title, value: title }));
+  const availableFilterOptions = [
+    { label: 'Select Filter', value: null },
+    ...Array.from(new Set([
+      ...practiceOptions.map((option) => option.value),
+      ...images.flatMap((image) => image.keywords || []),
+    ])).map((title) => ({ label: title, value: title })),
+  ];
 
-  const filteredImages = practiceFilter
-    ? images.filter((image) => (image.practice_tags || []).includes(practiceFilter))
-    : images;
+  const filteredImages = images.filter((image) => {
+    const matchesPractice = !practiceFilter
+      || (image.keywords || []).includes(practiceFilter);
+
+    const searchWords = searchText
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    const searchableText = [
+      image.title,
+      image.short_title,
+      image.description,
+      image.filename,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    const matchesSearch = searchWords.every((word) => searchableText.includes(word));
+    return matchesPractice && matchesSearch;
+  });
 
   return (
     <>
-      <Title level={4}>Practice Image Library</Title>
-      <Text type="secondary">Upload images and associate each image with one or more plan practice names.</Text>
+      <Title level={4}>Water Quality Image Library</Title>
+      <Text type="secondary">Upload images and associate each image with one or more plan practices.</Text>
 
       <div style={{ margin: '16px 0', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <Button type="primary" icon={<UploadOutlined />} onClick={() => setUploadOpen(true)}>
@@ -205,21 +232,40 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
           onChange={(value) => setPracticeFilter(value || null)}
           optionFilterProp="label"
         />
+        <Input.Search
+          allowClear
+          style={{ minWidth: 260, maxWidth: 360 }}
+          placeholder="Search images"
+          aria-label="Search images"
+          value={searchText}
+          onChange={(event) => setSearchText(event.target.value)}
+          onSearch={(value) => setSearchText(value)}
+        />
       </div>
 
       <Spin spinning={loading}>
         {images.length === 0 && !loading ? (
           <Alert type="info" showIcon message="No practice images have been uploaded." />
         ) : filteredImages.length === 0 ? (
-          <Alert type="info" showIcon message="No practice images match the selected practice filter." />
+          <Alert
+            type="info"
+            showIcon
+            message="No practice images match the selected practice and search filters."
+          />
         ) : (
           <Row gutter={[16, 16]}>
             {filteredImages.map((image) => (
               <Col xs={24} sm={12} md={8} lg={6} key={image.id || image.file_name}>
                 <Card
                   hoverable
-                  cover={<img src={image.url} alt={image.title} onClick={() => setPreview(image)}
-                    style={{ height: 180, width: '100%', objectFit: 'cover', cursor: 'pointer' }} />}
+                  style={{ height: '100%' }}
+                  styles={{ body: { minHeight: 150, display: 'flex', flexDirection: 'column' } }}
+                  cover={<img
+                    src={image.url}
+                    alt={image.title}
+                    onClick={() => setPreview(image)}
+                    style={{ height: 200, width: '100%', objectFit: 'cover', cursor: 'pointer', display: 'block' }}
+                  />}
                   actions={[
                     <Button type="text" icon={<EyeOutlined />} onClick={() => setPreview(image)} key="view">View</Button>,
                     <Popconfirm key="delete" title="Delete this image?" description="This action cannot be undone."
@@ -228,16 +274,24 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
                     </Popconfirm>,
                   ]}
                 >
-                  <Card.Meta title={image.title} description={
-                    <Space direction="vertical" size={4}>
-                      {image.description && <Text>{image.description}</Text>}
-                      <Space wrap>
-                        {image.practice_tags.length
-                          ? image.practice_tags.map((tag) => <Tag color="blue" key={tag}>{tag}</Tag>)
-                          : <Text type="secondary">No practice tags</Text>}
-                      </Space>
+                  <Title level={5} style={{ margin: '0 0 8px' }}>
+                    {image.title || 'Untitled image'}
+                  </Title>
+                  <Typography.Paragraph
+                    ellipsis={{ rows: 3, expandable: false, tooltip: image.description || '(No description)' }}
+                    type={image.description ? undefined : 'secondary'}
+                    style={{ marginBottom: 10 }}
+                  >
+                    {image.description || '(No description)'}
+                  </Typography.Paragraph>
+                  <div style={{ marginTop: 'auto' }}>
+                    <Text strong style={{ display: 'block', marginBottom: 4 }}>Practices</Text>
+                    <Space wrap>
+                      {image.keywords?.length
+                        ? image.keywords.map((tag) => <Tag color="blue" key={tag}>{tag}</Tag>)
+                        : <Text type="secondary">(No practice tags)</Text>}
                     </Space>
-                  } />
+                  </div>
                 </Card>
               </Col>
             ))}
@@ -245,7 +299,13 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
         )}
       </Spin>
 
-      <Modal open={uploadOpen} title="Upload practice image" onCancel={closeUpload} footer={null} destroyOnHidden>
+      <Modal
+        open={uploadOpen}
+        title={<div style={{ padding: '2em' }}>Upload image</div>}
+        onCancel={closeUpload}
+        footer={null}
+        destroyOnHidden
+      >
         <Form form={form} layout="vertical" onFinish={uploadImage}>
           <Upload.Dragger accept="image/*" multiple={false} maxCount={1} beforeUpload={selectFile} showUploadList={false}>
             {pendingFile ? (
@@ -261,12 +321,19 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
           <Form.Item label="Image title" name="title" rules={[{ required: true, message: 'Enter an image title.' }]}>
             <Input placeholder="Enter an image title" />
           </Form.Item>
-          <Form.Item label="Associated plan practices" name="practice_tags">
+
+          <Form.Item label="Associated plan practices" name="keywords">
             <Select mode="tags" allowClear options={practiceOptions} placeholder="Select or enter practice names" />
           </Form.Item>
+
           <Form.Item label="Description" name="description">
             <TextArea rows={4} placeholder="Describe this image" />
           </Form.Item>
+
+          <Form.Item label="Source" name="source">
+            <Input placeholder="Enter the source of the image" />
+          </Form.Item>
+
           <Space>
             <Button type="primary" htmlType="submit" loading={uploading}>Upload</Button>
             <Button onClick={closeUpload}>Cancel</Button>
@@ -274,20 +341,46 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
         </Form>
       </Modal>
 
-      <Modal open={Boolean(preview)} title={preview?.title || 'Practice image'} onCancel={() => setPreview(null)} footer={null} width="min(900px, 90vw)">
+      <Modal
+        open={Boolean(preview)}
+        title={<div style={{ padding: '0.5em' }}>{preview?.title || 'Image'}</div>}
+        onOk={() => setPreview(null)}
+        onCancel={() => setPreview(null)}
+        footer={null}
+        width="min(900px, 90vw)"
+      >
         {preview && (
           <>
             <img src={preview.url} alt={preview.title}
               style={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', marginBottom: 16 }} />
+            <Text strong style={{ display: 'block', marginBottom: 4 }}>Title</Text>
+            <Input
+              value={preview.title}
+              placeholder="Image title"
+              onChange={(event) => setPreview((current) => ({ ...current, title: event.target.value }))}
+              style={{ marginBottom: 12 }}
+            />
+            <Text strong style={{ display: 'block', marginBottom: 4 }}>Description</Text>
             <TextArea rows={2} value={preview.description} placeholder="Image description"
               onChange={(event) => setPreview((current) => ({ ...current, description: event.target.value }))}
               style={{ marginBottom: 12 }} />
+            <Text strong style={{ display: 'block', marginBottom: 4 }}>Practices/Keywords (select all applicable)</Text>
             <Select mode="tags" allowClear style={{ width: '100%', marginBottom: 12 }}
-              options={practiceOptions} value={preview.practice_tags}
-              onChange={(practiceTags) => setPreview((current) => ({ ...current, practice_tags: practiceTags }))}
+              options={practiceOptions} value={preview.keywords}
+              onChange={(practiceTags) => setPreview((current) => ({ ...current, keywords: practiceTags }))}
               placeholder="Select or enter associated plan practices" />
+
+            <Text strong style={{ display: 'block', marginBottom: 4 }}>Source</Text>
+            <Input
+              value={preview.source}
+              placeholder="Enter the source of the image"
+              onChange={(event) => setPreview((current) => ({ ...current, source: event.target.value }))}
+              style={{ marginBottom: 12 }}
+            />
+
             <Space>
               <Button type="primary" onClick={saveMetadata}>Save changes</Button>
+              <Button onClick={() => setPreview(null)}>Cancel</Button>
               <Popconfirm title="Delete this image?" onConfirm={() => deleteImage(preview)} okText="Delete" cancelText="Cancel">
                 <Button danger icon={<DeleteOutlined />}>Delete</Button>
               </Popconfirm>

@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import {
   Button,
+  Divider,
   Space,
   Table,
   Modal,
@@ -9,6 +10,7 @@ import {
   Input,
   Select,
   Tag,
+  Typography,
   message,
   Spin,
 } from 'antd';
@@ -80,7 +82,7 @@ const PracticesEditor = ({ apiBase }) => {
     setEditingPractice(practice);
     form.setFieldsValue({
       ...practice,
-      tags: practice.tags || [],
+      //tags: practice.tags || [],
       tmdls: practice.tmdls || [],
       links: practice.links || [],
     });
@@ -102,12 +104,13 @@ const PracticesEditor = ({ apiBase }) => {
           id: values.id || `P${Date.now()}`,
           title: values.title,
           category: values.category,
-          helps: values.helps || [],
+          //helps: values.helps || [],
+          concerns_addressed: values.concerns_addressed || [],
           ecosystemBenefits: values.ecosystemBenefits,
           costs: values.costs,
           benefits: values.benefits,
           links: values.links || [],
-          tags: values.tags || [],
+          //tags: values.tags || [],
           tmdls: values.tmdls || [],
           complianceNotes: values.complianceNotes,
         },
@@ -165,13 +168,13 @@ const PracticesEditor = ({ apiBase }) => {
 
   // Table columns
   const columns = [
-    {
-      title: 'ID',
-      dataIndex: 'id',
-      key: 'id',
-      width: 80,
-      ellipsis: true,
-    },
+    //{
+    //  title: 'ID',
+    //  dataIndex: 'id',
+    //  key: 'id',
+    //  width: 80,
+    //  ellipsis: true,
+    //},
     {
       title: 'Title',
       dataIndex: 'title',
@@ -180,7 +183,7 @@ const PracticesEditor = ({ apiBase }) => {
       render: (text) => <span style={{ maxWidth: 300 }}>{text}</span>,
     },
     {
-      title: 'Category',
+      title: 'Context Category',
       dataIndex: 'category',
       key: 'category',
       render: (text) => <Tag>{text}</Tag>,
@@ -225,6 +228,29 @@ const PracticesEditor = ({ apiBase }) => {
   return (
     <Spin spinning={loading}>
       <div>
+        <Typography.Text><b>Practices</b> are the recommended strategies or actions to address
+         the concerns identified in the water quality plan. This editor allows you to manage
+         and update these practices.
+          <i> Note that each Practice is characterized by the following:</i>
+            <ul>
+              <li>Its <b>context</b> describes a typical situation or use case.
+              It is one of a set of predefined, hardcoded operational scenarios.</li>
+              <li>Its <b>concern(s) addressed</b> are the specific water quality concerns that this practice aims to address.
+                  These map to the <b>concerns</b> listed in 'Concerns' tab. </li>
+              <li>Its <b>tags</b> are keywords that help categorize and search for the practice.</li>
+              <li>Its <b>TMDLs</b> are the Total Maximum Daily Loads (TMDL) that the practice is
+                   intended to address.</li>
+              </ul>
+              Additionally, each practice should meet the following criteria:
+              <ul>
+              <li>It must be associated with a specific concern.</li>
+              <li>It should be actionable and have a clear impact on water quality.</li>
+              <li>It should be based on scientific evidence and best practices.</li>
+            </ul> must be associated with a specific concern.</Typography.Text>
+      </div>
+      <Divider />
+
+      <div>
         <div style={{ marginBottom: 16 }}>
           <Space>
             <Button
@@ -248,6 +274,7 @@ const PracticesEditor = ({ apiBase }) => {
           pagination={{ pageSize: 10, showSizeChanger: true }}
         />
 
+        {/* Modal for adding/editing practices */}
         <Modal
           title={editingPractice ? 'Edit Practice' : 'Add Practice'}
           open={modalVisible}
@@ -264,11 +291,11 @@ const PracticesEditor = ({ apiBase }) => {
               name="id"
               label="Practice ID"
               rules={[{ required: true, message: 'Please enter practice ID' }]}
-              hidden={!!editingPractice}
+              hidden={true}
             >
               <Input placeholder="e.g., A1" disabled={!!editingPractice} />
             </Form.Item>
-
+            
             <Form.Item
               name="title"
               label="Title"
@@ -278,11 +305,19 @@ const PracticesEditor = ({ apiBase }) => {
             </Form.Item>
 
             <Form.Item
-              name="category"
-              label="Category"
-              rules={[{ required: true, message: 'Please select a category' }]}
+              name="short_title"
+              label="Short Title"
+              rules={[{ required: true, message: 'Please enter practice short title' }]}
             >
-              <Select placeholder="Select category">
+              <Input.TextArea rows={3} placeholder="Practice shorttitle" />
+            </Form.Item>
+
+            <Form.Item
+              name="category"
+              label="Context Category"
+              rules={[{ required: true, message: 'Please select an operational context category that is typical for this practice' }]}
+            >
+              <Select placeholder="Select context category">
                 {PRACTICE_CATEGORIES.map((cat) => (
                   <Select.Option key={cat} value={cat}>
                     {cat}
@@ -292,8 +327,8 @@ const PracticesEditor = ({ apiBase }) => {
             </Form.Item>
 
             <Form.Item
-              name="helps"
-              label="Helps (comma-separated)"
+              name="concerns_addressed"
+              label="Concerns Addressed"
               tooltip="Water quality aspects this practice helps with"
             >
               <Input.TextArea

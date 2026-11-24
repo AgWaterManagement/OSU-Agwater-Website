@@ -1,8 +1,10 @@
 import { Tabs, Typography } from 'antd';
 import ConcernsEditor from './ConcernsEditor';
+import ConcernQuestionsEditor from './ConcernQuestionsEditor';
 import GoalsEditor from './GoalsEditor';
 import PracticesEditor from './PracticesEditor';
 import ImageManager from './ImageManager';
+import UserManager from './UserManager';
 
 const API_BASE = 'https://agwater.org:5556';
 const { Title, Text } = Typography;
@@ -12,14 +14,20 @@ export default function AdminPanel() {
   const items = [
     {
       key: 'users',
-      label: 'User Management',
-      children: <Text>User management tools will appear here.</Text>,
+      label: 'Users',
+      children: <UserManager apiBase={API_BASE} />,
     },
     {
       key: 'concerns',
       label: 'Concerns',
       children: <ConcernsEditor apiBase={API_BASE} />,
     },
+    {
+      key: 'questions',
+      label: 'Questions',
+      children: <ConcernQuestionsEditor apiBase={API_BASE} />,
+    },
+
     {
       key: 'goals',
       label: 'Goals',

@@ -2,11 +2,13 @@ import { useEffect, useState, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import {
   Button,
+  Divider,
   Space,
   Table,
   Modal,
   Form,
   Input,
+  Typography,
   Select,
   Tag,
   message,
@@ -64,7 +66,12 @@ const ConcernQuestionsEditor = ({ apiBase }) => {
   // Handle opening edit modal
   const handleEdit = (question) => {
     setEditingQuestion(question);
-    form.setFieldsValue(question);
+    form.resetFields();
+    form.setFieldsValue({
+      id: question.id,
+      concern: question.concern ?? question.category,
+      question: question.question ?? question.text,
+    });
     setModalVisible(true);
   };
 
@@ -80,9 +87,9 @@ const ConcernQuestionsEditor = ({ apiBase }) => {
     try {
       const payload = [
         {
-          id: values.id || `q-${Date.now()}`,
-          category: values.category,
-          text: values.text,
+          //id: values.id || `q-${Date.now()}`,
+          concern: values.concern,
+          question: values.question,
         },
       ];
 
@@ -183,6 +190,12 @@ const ConcernQuestionsEditor = ({ apiBase }) => {
   return (
     <Spin spinning={loading}>
       <div>
+        <Typography.Text><b>Questions</b> are used to gather information about any indicated concerns and help
+          identify the most relevant practices to address the water quality plan.  Questions should be specific and actionable.
+          <i> Note that each question must be associated with a specific concern.</i></Typography.Text>
+      </div>
+      <Divider />
+      <div>
         <div style={{ marginBottom: 16 }}>
           <Space>
             <Button
@@ -218,7 +231,7 @@ const ConcernQuestionsEditor = ({ apiBase }) => {
             layout="vertical"
             onFinish={handleSave}
           >
-            <Form.Item
+{/*            <Form.Item
               name="id"
               label="Question ID"
               rules={[{ required: true, message: 'Please enter question ID' }]}
@@ -226,10 +239,10 @@ const ConcernQuestionsEditor = ({ apiBase }) => {
             >
               <Input placeholder="e.g., q-stream-bare-soil" disabled={!!editingQuestion} />
             </Form.Item>
-
+*/}
             <Form.Item
-              name="category"
-              label="Category"
+              name="concern"
+              label="Concern"
               rules={[{ required: true, message: 'Please select a category' }]}
             >
               <Select placeholder="Select concern category">
@@ -242,7 +255,7 @@ const ConcernQuestionsEditor = ({ apiBase }) => {
             </Form.Item>
 
             <Form.Item
-              name="text"
+              name="question"
               label="Question Text"
               rules={[{ required: true, message: 'Please enter the question text' }]}
             >

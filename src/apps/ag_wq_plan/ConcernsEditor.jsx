@@ -1,15 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import PropTypes from 'prop-types';
-import {
-  Button,
-  Space,
-  Table,
-  Modal,
-  Form,
-  Input,
-  message,
-  Spin,
-} from 'antd';
+import {Button,Space,Table,Modal,Form,Input,message,Spin,Typography, Divider} from 'antd';
+
 import {
   PlusOutlined,
   EditOutlined,
@@ -170,6 +162,11 @@ const ConcernsEditor = ({ apiBase }) => {
 
   return (
     <Spin spinning={loading}>
+      <div>
+        <Typography.Text><b>Concerns</b> are used to define the issues or problems that need to be addressed
+         in the water quality plan. This editor allows you to manage and update these concerns.</Typography.Text>
+      </div>
+      <Divider />
       <div>
         <div style={{ marginBottom: 16 }}>
           <Space>

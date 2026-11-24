@@ -13,7 +13,7 @@ import PageRating from '../../components/page_rating/PageRating';
 import VFSGuide from './Guides/VFSGuide';
 import WQCalculators from './calculators/WQCalculators';
 import AdminPanel from './AdminPanel';
- 
+
 const { Content, Footer } = Layout;
 const { Title, Text, Paragraph, Link } = Typography;
 const API_BASE = 'https://agwater.org:5556';
@@ -332,37 +332,7 @@ const AgWqPlan = () => {
     });
     return Array.from(tmdlSet).sort();
   }, [practices]);
-  /*
-    // Recommend practices based on selected questions
-    const recommendedPractices = useMemo(() => {
-      const questionTags = new Set(
-        concernQuestions
-          .filter((q) => selectedQuestions.includes(q.id))
-          .map((q) => q.concern),
-      );
-      return practices.filter((p) =>
-        p.tags.some((t) =>
-          questionTags.has(t)));
-    }, [selectedQuestions, concernQuestions, practices]);
   
-    const filteredRecommendedPractices = useMemo(() => {
-      if (userRole === 'Board/TMDL' && selectedTMDLs.length > 0) {   ///  ROLE NO LONGER EXISTS
-        return recommendedPractices.filter((p) =>
-          p.tmdls && p.tmdls.some((t) => selectedTMDLs.includes(t)),
-        );
-      }
-  
-      return recommendedPractices;
-    }, [recommendedPractices, selectedTMDLs]);
-  
-    // Get full practice objects for selected practice IDs
-    const selectedPractices = useMemo(
-      () => practices.filter((p) => selectedPracticeIds.includes(p.id)),
-      [selectedPracticeIds, practices],
-    );
-  */
-
-
   return (
     <>
       <Content style={{ padding: '8px 8px', }}>

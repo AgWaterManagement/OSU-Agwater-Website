@@ -8,6 +8,8 @@ import WqMap from './WqMap'
 import WqDataMapPanel from './WqDataMapPanel'
 import SoilErosionMap from './SoilErosionMap'
 
+import Test from './Test'
+
 const TMDL_GEOJSON_URL = 'https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/TMDLs_DEQ_by_parameter_Feb2026/FeatureServer/4/query?where=1%3D1&outFields=*&returnGeometry=true&f=geojson';
 const ODA_AWQMA_WMS_URL = 'https://maps.oda.oregon.gov/arcgis/rest/services/Water_Quality/WQ_Auth_Datasets/FeatureServer/3/query?where=MA_Index>0&outFields=*&returnGeometry=true&f=geojson'
 
@@ -62,6 +64,18 @@ const Maps = ({ currentPlan }) => {
                         <Title level={4}>TMDL Areas</Title>
                         <Text>Oregon DEQ TMDL areas by parameter. Source: <a href="https://www.oregon.gov/deq/wq/Pages/TMDLs.aspx">DEQ TMDL Mapper</a></Text>
                         <WqMap feature_url={TMDL_GEOJSON_URL}></WqMap>
+                    </Card>
+               )
+		},
+		{
+			key: '5',
+			label: 'Test Map',
+			children: 
+                (
+                    <Card>
+                        <Title level={4}>TMDL Areas</Title>
+                        <Text>Oregon DEQ TMDL areas by parameter. Source: <a href="https://www.oregon.gov/deq/wq/Pages/TMDLs.aspx">DEQ TMDL Mapper</a></Text>
+                        <Test></Test>
                     </Card>
                )
 		},
