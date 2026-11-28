@@ -48,7 +48,6 @@ export default function AdminPanel() {
   return (
     <>
       <Title level={3}>Admin Panel</Title>
-      <Text>Welcome to the Admin Panel</Text>
       <Tabs items={items} />
     </>
   );

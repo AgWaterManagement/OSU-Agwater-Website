@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 
 import PropTypes from 'prop-types';
-import { Alert, Button, Card, Collapse, Divider, Typography, Checkbox, Carousel, Tag, Input, Spin } from 'antd';
+import { Alert, Button, Card, Collapse, Divider, Typography, Checkbox, Carousel, Tag, Input, Spin, Grid } from 'antd';
 import ComplianceInfo from './ComplianceInfo';
 import ValidationError from './ValidationError';
 import ChatResponse from '../../components/chat_response/ChatReponse';
@@ -41,6 +41,8 @@ const StepPractices = ({
 	const [loadingPracticeImages, setLoadingPracticeImages] = useState({});
 	const practiceImageCache = useRef({});
 	const prompt = useRef('');
+	const screens = Grid.useBreakpoint();
+	const slidesToShow = screens.lg ? 4 : screens.md ? 2 : 1;
 
 
 	// Recommend practices based on selected questions
@@ -277,10 +279,10 @@ const StepPractices = ({
 										<>
 											<Text strong>Images:</Text>
 											<Carousel
-												key={`${shortTitle}-${images.map((image) => image.id || image.filename).join('-')}`}
-												arrows={images.length > 1}
-												dots={images.length > 1}
-												slidesToShow={2}
+												key={`${shortTitle}-${slidesToShow}-${images.map((image) => image.id || image.filename).join('-')}`}
+												arrows={images.length > slidesToShow}
+												dots={images.length > slidesToShow}
+												slidesToShow={Math.min(slidesToShow, images.length)}
 												slidesToScroll={1}
 												infinite={true}
 												dotPosition="bottom"
@@ -288,7 +290,7 @@ const StepPractices = ({
 											>
 												{images.map((image, index) => (
 													<div key={image.id || image.filename } >
-														<div  key={index} style={{  margin:'3em' }}>
+														<div  key={index} style={{  margin:'0.25em' }}>
 														<img
 															src={image.url}
 															alt={image.title || `${displayValue(p.title)} image ${index + 1}`}

@@ -307,8 +307,19 @@ export default function GrassedWaterwayCalc({ apiBase = 'https://agwater.org:555
 	return (
 		<Space direction="vertical" size="large" style={{ display: 'flex' }}>
 			<div>
-				<Title level={3}>Grassed Waterway Calculator</Title>
-				<Paragraph type="secondary">Enter the design flow, channel conditions, and optional limits to calculate a stable waterway cross-section.</Paragraph>
+				<Title level={3}>Grassed Waterway Profile Design Calculator</Title>
+				<Paragraph type="secondary">
+					The grassed waterway profile design calculator computes a stable cross-section for a
+					 grassed waterway based on the design flow, channel slope, soil and 
+					 vegetation characteristics, and optional limits on width and depth.  
+					 It is based on Title 210 of the National Engineering Handbook, Part 650 - Engineering Field Handbook, 
+					  <Typography.Link to="https://directives.nrcs.usda.gov/sites/default/files2/1748618373/Chapter%207%20%E2%80%93%20Grassed%20Waterways.pdf" target="_blank" rel="noopener noreferrer">
+					  Chapter 7 – Grassed Waterways
+					  </Typography.Link>.
+					</Paragraph>
+				<Paragraph type="secondary">
+					Enter the design flow, channel conditions, and optional limits to calculate a stable
+					 waterway cross-section.</Paragraph>
 			</div>
 			<Form form={form} layout="vertical" initialValues={defaultValues} onFinish={handleSubmit}>
 				<Tabs items={fieldGroups.map((group) => ({

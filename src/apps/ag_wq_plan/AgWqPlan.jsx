@@ -469,13 +469,13 @@ const AgWqPlan = () => {
               <Maps currentPlan={currentPlan} />
             )}
 
+            {currentMode == 'calculators' && (
+              <WQCalculators />
+            )}
+
             {currentMode == 'admin_panel' && (
               <AdminPanel />
             )}
-
-
-
-
 
 
 
