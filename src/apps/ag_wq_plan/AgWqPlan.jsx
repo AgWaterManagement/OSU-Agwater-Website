@@ -11,6 +11,7 @@ import ModalLogin from './ModalLogin';
 import PracticesGuide from './PracticesGuide';
 import PageRating from '../../components/page_rating/PageRating';
 import VFSGuide from './Guides/VFSGuide';
+import VegFilterStripsGuide from './Guides/VegFilterStripsGuide';
 import WQCalculators from './calculators/WQCalculators';
 import AdminPanel from './AdminPanel';
 
@@ -511,11 +512,13 @@ const AgWqPlan = () => {
                         <br />
                         <Select defaultValue="vfs" style={{ width: 200 }} onChange={(value) => setCurrentPracticeGuide(value)} options={[
                           { label: 'Vegetative Filter Strip (VFS) Guide', value: 'vfs' },
+                          { label: 'Vegetated Filter Strips Field Guide', value: 'vfs-field-guide' },
                           { label: 'Other Guide 1', value: 'other1' },
                           { label: 'Other Guide 2', value: 'other2' }
                         ]} />,
                         <div>
                           {currentPracticeGuide === 'vfs' && <VFSGuide />}
+                          {currentPracticeGuide === 'vfs-field-guide' && <VegFilterStripsGuide />}
                           {currentPracticeGuide === 'other1' && <div>Other Guide 1 content goes here...</div>}
                           {currentPracticeGuide === 'other2' && <div>Other Guide 2 content goes here...</div>}
                         </div>

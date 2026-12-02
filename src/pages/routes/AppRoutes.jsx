@@ -1,4 +1,5 @@
-import { Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useMemo } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import Home from '../home/Home';
 import SearchPage from '../search_page/SearchPage';
 import AgTAP from '../ag_tap/AgTAP';
@@ -61,6 +62,33 @@ import Contact from '../../pages/contact_form/Contact';
 
 // Wotus MapServer test page
 import WotusMapServer from '../../pages/wotus_mapserver_test/WotusMapServer';
+
+const appPages = import.meta.glob([
+    '../../apps/**/*.jsx',
+    '!../../apps/**/* - Copy.jsx',
+    '!../../apps/irrig_water_use/StateIrrigUseMap.jsx',
+    '!../../apps/irrig_water_use/USIrrigUseMap.jsx',
+    '!../../apps/drought/DroughtMap.jsx',
+    '!../../apps/oregon_crop_water_use/CropWaterUseMap.jsx',
+    '!../../apps/layout/**',
+]);
+
+const AppPageRoute = () => {
+    const { pathname } = useLocation();
+    const normalizedPath = pathname.replace(/\/+$/, '').replace(/^\/+/, '');
+    const loadPage = appPages[`../../${normalizedPath}.jsx`];
+    const Page = useMemo(() => (loadPage ? lazy(loadPage) : null), [loadPage]);
+
+    if (!Page) {
+        return <NotFound />;
+    }
+
+    return (
+        <Suspense fallback={<div>Loading page...</div>}>
+            <Page />
+        </Suspense>
+    );
+};
 
 const AppRoutes = () => (
     <Routes>
@@ -127,8 +155,8 @@ const AppRoutes = () => (
         <Route path="/apps/smartTap/pilot3" element={<SmartTAPPilot3 />} />
 
 
-        {/* Catch-all route for 404 Not Found */}
-        <Route path="*" element={<NotFound />} />
+        {/* Fall back to an app page matching its src/apps/ file path, then to 404. */}
+        <Route path="*" element={<AppPageRoute />} />
 
     </Routes>
 );
