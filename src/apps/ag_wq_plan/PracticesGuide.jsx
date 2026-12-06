@@ -300,7 +300,8 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
 							key: practice.id,
 							label: (
 								<span>
-									<Text strong>{practice.title || practice.id || 'Untitled practice'}</Text>
+									<Text style={{ fontWeight: 'bold' }}>{practice.short_title}: </Text>
+									<Text>{practice.title} </Text>
 									{practice.category ? (
 										<Tag style={{ marginLeft: 12 }}>{practice.category}</Tag>
 									) : null}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, Button, Form, Input, Row, Col, QRCode, Select, Space, Typography, message } from "antd";
+import { Alert, Button, Form, Input, Row, Col, QRCode, Select, Space, Typography, message, Divider } from "antd";
 import PropTypes from "prop-types";
 
 import { secrets } from "../../secrets";
@@ -114,16 +114,29 @@ export default function AgWqplanLogin({ onLoginSuccess, showCancel = true, role 
 
 
           {registrationResult?.otpauth_uri ? (
+            <>
+            <Alert 
+              message="Two-Factor Authentication Setup"
+              description="Please scan the QR code below with your Authenticator app on your mobile device to set up two-factor authentication."
+              type="info"
+              showIcon
+            />
+            <br/>
             <Row>
-              <Col span={12}>
-                <Paragraph style={{ width: '100%' }}>
-                  Scan this QR code with your Authenticator app to set up two-factor authentication (2FA) for your account. After scanning, your app will generate the one-time code used when signing in.
-                </Paragraph>
+              <Col span={14}>
+              <Paragraph style={{ width: '100%' }}>
+                Scan this QR code with your Authenticator app to set up two-factor authentication (2FA) for your account.
+                 After scanning, your app will generate the one-time code used when signing in.
+              </Paragraph>
+              <Paragraph style={{ width: '100%' }}>
+                NOTE THAT THIS IS A REQUIRED, ONE-TIME STEP. You will not be able to sign in without setting up 2FA.
+              </Paragraph>
               </Col>
-              <Col span={12}>
-                <QRCode value={registrationResult.otpauth_uri} size={128} />
+              <Col span={10} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <QRCode value={registrationResult.otpauth_uri} />
               </Col>
             </Row>
+          </>
           ) : (
             <Paragraph style={{ width: '100%' }}>
               You will need an Authenticator app (like Google Authenticator or Microsoft Authenticator,
@@ -132,11 +145,14 @@ export default function AgWqplanLogin({ onLoginSuccess, showCancel = true, role 
           )}
 
           {!showRegisterForm && (
+            <>
+            <Divider />
             <Paragraph style={{ width: '100%' }}>
               If you do not have an account, you can create one using the &quot;Register here&quot; link below.  If you do not want to create an account, you can continue as a guest, but you will not be able to save your plan.
 
               {/*<Link onClick={() => setShowRegisterForm(true)}>create one</Link>. */}
             </Paragraph>
+            </>
           )}
           <br />
           <br />

@@ -11,7 +11,7 @@ import ModalLogin from './ModalLogin';
 import PracticesGuide from './PracticesGuide';
 import PageRating from '../../components/page_rating/PageRating';
 import VFSGuide from './Guides/VFSGuide';
-import VegFilterStripsGuide from './Guides/VegFilterStripsGuide';
+import VegFilterStrips from './Guides/VegFilterStrips.jsx';
 import WQCalculators from './calculators/WQCalculators';
 import AdminPanel from './AdminPanel';
 
@@ -479,68 +479,10 @@ const AgWqPlan = () => {
             )}
 
 
-
-            {currentMode === 'learn_more' && (
-              <>
-                <Divider />
-                <Tabs defaultActiveKey="1" items={
-                  [
-                    {
-                      key: 'practices',
-                      label: 'Practices Guide',
-                      children: <PracticesGuide practicesData={practices} />,
-                    },
-                    {
-                      key: 'maps',
-                      label: 'Maps',
-                      children: <Maps currentPlan={currentPlan} />,
-                    },
-                    {
-                      key: 'calculators',
-                      label: 'Calculators',
-                      children: <>
-                        <WQCalculators />
-                      </>
-                    },
-
-                    {
-                      key: 'additional_guides',
-                      label: 'Additional Guides',
-                      children: <>
-                        Select a guide from the dropdown below to view additional information and guidance for implementing water quality practices.
-                        <br />
-                        <br />
-                        <Select defaultValue="vfs" style={{ width: 200 }} onChange={(value) => setCurrentPracticeGuide(value)} options={[
-                          { label: 'Vegetative Filter Strip (VFS) Guide', value: 'vfs' },
-                          { label: 'Vegetated Filter Strips Field Guide', value: 'vfs-field-guide' },
-                          { label: 'Other Guide 1', value: 'other1' },
-                          { label: 'Other Guide 2', value: 'other2' }
-                        ]} />,
-                        <div>
-                          {currentPracticeGuide === 'vfs' && <VFSGuide />}
-                          {currentPracticeGuide === 'vfs-field-guide' && <VegFilterStripsGuide />}
-                          {currentPracticeGuide === 'other1' && <div>Other Guide 1 content goes here...</div>}
-                          {currentPracticeGuide === 'other2' && <div>Other Guide 2 content goes here...</div>}
-                        </div>
-                      </>
-                    },
-                    {
-                      key: 'external_links',
-                      label: 'External Links',
-                      children: '<span>external links to come...</span>',
-                    },
-                  ]} />
-              </>
-
-            )}
-
-
-
           </Spin>
         </Card>
       </Content >
       <Footer style={{ textAlign: 'center' }}>
-{/*      <Title level={5}>Oregon Ag Water Quality Practices Planner</Title>  */}
       <Divider />
       <Paragraph>
         This project has been funded wholly or in part by the U.S. Environmental Protection Agency under assistance agreement 44-02J54901 to Oregon Department of Agriculture. The contents of this document do not necessarily reflect the views and policies of the EPA, nor does the EPA endorse trade names or recommend the use of commercial products mentioned in this document, as well as any images, video, text, or other content created by generative artificial intelligence tools, nor does any such content necessarily reflect the views and policies of the EPA.

@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { Modal } from 'antd';
+import { Grid, Modal } from 'antd';
 import AgWqplanLogin from './AgWqplanLogin';
 
 const ModalLogin = ({
@@ -11,6 +11,9 @@ const ModalLogin = ({
   onLogout,
   showCancel = false,
 }) => {
+  const screens = Grid.useBreakpoint();
+  const modalWidth = screens.lg ? 1000 : screens.md ? 800 : 600;
+
   return (
     <Modal
       open={open}
@@ -18,6 +21,7 @@ const ModalLogin = ({
       footer={null}
       centered
       destroyOnHidden
+      width={modalWidth}
     >
       <AgWqplanLogin
         role={role}

@@ -237,7 +237,8 @@ const StepPractices = ({
 										/>
 									</span>
 									{/* <Text strong>{p.id}</Text> – {p.title} */}
-									<Text strong style={{ color: 'yellow' }}>{displayValue(p.title)}</Text>
+									<Text strong>{displayValue(p.short_title)}: </Text>
+									<Text>{displayValue(p.title)}</Text>
 								</span>
 							}
 						>

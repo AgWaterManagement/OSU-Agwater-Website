@@ -5,6 +5,8 @@ import { DoubleLeftOutlined, DoubleRightOutlined } from '@ant-design/icons';
 
 import LocatorMap from './LocatorMap';
 import GrassedWaterwayCalc from './GrassedWaterwayCalc';
+import FilterStripCalc from './FilterStripCalc';
+import FilterStripEventCalc from './FilterStripEventCalc';
 
 const { Text, Title } = Typography;
 
@@ -16,6 +18,16 @@ export default function WQCalculators({ apiBase = 'https://agwater.org:5556' }) 
             label: 'Grassed Waterway',
             value: 'grassed_waterway',
             component: GrassedWaterwayCalc,
+        },
+        {
+            label: 'Vegetated Filter Strip',
+            value: 'filter_strip',
+            component: FilterStripCalc,
+        },
+        {
+            label: 'Event-Based Filter Strip',
+            value: 'filter_strip_event',
+            component: FilterStripEventCalc,
         },
     ];
 

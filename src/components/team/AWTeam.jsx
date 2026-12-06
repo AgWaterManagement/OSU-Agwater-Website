@@ -122,7 +122,7 @@ const AWTeam = ({ team }) => {
 
             <div className="flex-item" style={{ minWidth: 400, display: team == 'website' ? 'block':'none' }}>
                 <Card title="Arshdeep Singh, Ph.D" style={{ height: '100%' }}>
-                    <img src={IMAGE_PATH + 'arshdeep-150x150.png'} alt="Arshdeep Singh" />
+                    <img src={IMAGE_PATH + 'arshdeep-150x150.png'} alt="Derit Nelsen" />
                     <Link href="https://cropandsoil.oregonstate.edu/directory/people/arshdeep-singh" target="_blank">Dr. Arshdeep Singh</Link>’s
                      research and extension group focuses on balancing crop production and sustainability goals in
                      agriculture (specifically improving soil water quality). He conducts integrated assessments of 
@@ -130,6 +130,21 @@ const AWTeam = ({ team }) => {
                      negative environmental impacts. He is particularly interested in identifying cropping systems,
                       crop varieties, and management practices that improve resource (nitrogen & water) use efficiencies
                        and soil water quality while reducing carbon footprint. 
+                </Card>
+            </div>
+
+            <div className="flex-item" style={{ minWidth: 400, display: team == 'website' ? 'block':'none' }}>
+                <Card title="Berit Dinsdale, Ph.D" style={{ height: '100%' }}>
+                    <img src={IMAGE_PATH + 'berit-150x150.jpg'} alt="Berit Dinsdale" />
+                    <Link href="https://extension.oregonstate.edu/people/berit-dinsdale" target="_blank">Dr. Berit Dinsdale</Link> has
+                    worked with Extension services to conduct community-based needs assessments with agricultural producers since 2018.
+                    Her work informs public policy and supports the development of research and educational programs that promote the
+                    social, economic, and environmental sustainability of Oregon’s agricultural communities.
+                    She currently serves as a Faculty Research Assistant for two high-impact statewide programs—the 
+                    Master Gardener Program and the River Basin Water Quality Program. In this role,
+                    she coordinates outreach activities with the communities these programs are designed to
+                     serve and supports faculty in designing and delivering consumer-informed research and 
+                     educational initiatives.
                 </Card>
             </div>
 

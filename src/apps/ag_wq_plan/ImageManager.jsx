@@ -11,6 +11,21 @@ import { secrets } from '../../secrets.js';
 
 const { TextArea } = Input;
 const { Text, Title } = Typography;
+const MANAGEMENT_AREAS_URL = 'https://maps.oda.oregon.gov/arcgis/rest/services/Water_Quality/WQ_Auth_Datasets/FeatureServer/3/query';
+
+const normalizeList = (value) => {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== 'string' || !value.trim()) return [];
+
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed;
+  } catch {
+    // Existing image records may store lists as comma-separated text.
+  }
+
+  return value.split(',').map((item) => item.trim()).filter(Boolean);
+};
 
 const normalizeImage = (image) => {
   const fileName = image.filename || '';
@@ -24,9 +39,8 @@ const normalizeImage = (image) => {
     title: image.title || fileName,
     source: image.source || '',
     description: image.description || '',
-    keywords: Array.isArray(image.keywords)
-      ? image.keywords
-      : String(image.keywords || '').split(',').map((tag) => tag.trim()).filter(Boolean),
+    keywords: normalizeList(image.keywords),
+    areas: normalizeList(image.areas),
     url,
   };
 };
@@ -35,6 +49,8 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
   const [form] = Form.useForm();
   const [images, setImages] = useState([]);
   const [practices, setPractices] = useState([]);
+  const [managementAreas, setManagementAreas] = useState([]);
+  const [loadingManagementAreas, setLoadingManagementAreas] = useState(false);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -72,10 +88,41 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
     }
   }, [apiBase]);
 
+  const fetchManagementAreas = useCallback(async () => {
+    setLoadingManagementAreas(true);
+    try {
+      const params = new URLSearchParams({
+        where: '1=1',
+        outFields: 'PlanName',
+        returnGeometry: 'false',
+        returnDistinctValues: 'true',
+        orderByFields: 'PlanName',
+        f: 'json',
+      });
+      const response = await fetch(`${MANAGEMENT_AREAS_URL}?${params}`);
+      const body = await response.json();
+      if (!response.ok || body.error) {
+        throw new Error(body.error?.message || 'Unable to load ODA Management Areas.');
+      }
+
+      const areas = [...new Set((body.features || [])
+        .map((feature) => feature.attributes?.PlanName)
+        .filter((name) => name && !name.toLowerCase().includes('not a management area')))]
+        .sort((a, b) => a.localeCompare(b));
+      setManagementAreas(areas);
+    } catch (error) {
+      message.error(error.message || 'Unable to load ODA Management Areas.');
+      setManagementAreas([]);
+    } finally {
+      setLoadingManagementAreas(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchImages();
     fetchPractices();
-  }, [fetchImages, fetchPractices]);
+    fetchManagementAreas();
+  }, [fetchImages, fetchPractices, fetchManagementAreas]);
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -113,6 +160,8 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
       formData.append("title", values.title || pendingFile.name);
       formData.append("description", values.description || '');
       formData.append("keywords", JSON.stringify(values.keywords || []));
+      formData.append("source", values.source || '');
+      formData.append("areas", JSON.stringify(values.areas || []));
 
       const response = await fetch(`${apiBase}/agwqplan/images`, {
         method: "POST",
@@ -141,6 +190,7 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
           description: preview.description,
           source: preview.source,
           keywords: preview.keywords,
+          areas: preview.areas || [],
         }]);
 
       const response = await fetch(`${apiBase}/agwqplan/images`, {
@@ -179,6 +229,7 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
     const title = practice.short_title || practice.title || practice.id;
     return { label: title, value: title };
   });
+  const managementAreaOptions = managementAreas.map((area) => ({ label: area, value: area }));
 
   const availableFilterOptions = [
     { label: 'Select Filter', value: null },
@@ -326,6 +377,18 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
             <Select mode="tags" allowClear options={practiceOptions} placeholder="Select or enter practice names" />
           </Form.Item>
 
+          <Form.Item label="Applicable ODA Management Areas (select all that apply)" name="areas">
+            <Select
+              mode="multiple"
+              allowClear
+              showSearch
+              loading={loadingManagementAreas}
+              options={managementAreaOptions}
+              optionFilterProp="label"
+              placeholder="Select applicable Management Areas"
+            />
+          </Form.Item>
+
           <Form.Item label="Description" name="description">
             <TextArea rows={4} placeholder="Describe this image" />
           </Form.Item>
@@ -364,11 +427,25 @@ const ImageManager = ({ apiBase = 'https://agwater.org:5556' }) => {
             <TextArea rows={2} value={preview.description} placeholder="Image description"
               onChange={(event) => setPreview((current) => ({ ...current, description: event.target.value }))}
               style={{ marginBottom: 12 }} />
-            <Text strong style={{ display: 'block', marginBottom: 4 }}>Practices/Keywords (select all applicable)</Text>
+            <Text strong style={{ display: 'block', marginBottom: 4 }}>Practices/Keywords (select all that apply)</Text>
             <Select mode="tags" allowClear style={{ width: '100%', marginBottom: 12 }}
               options={practiceOptions} value={preview.keywords}
               onChange={(practiceTags) => setPreview((current) => ({ ...current, keywords: practiceTags }))}
               placeholder="Select or enter associated plan practices" />
+
+            <Text strong style={{ display: 'block', marginBottom: 4 }}>Applicable ODA Management Areas (select all that apply)</Text>
+            <Select
+              mode="multiple"
+              allowClear
+              showSearch
+              loading={loadingManagementAreas}
+              style={{ width: '100%', marginBottom: 12 }}
+              options={managementAreaOptions}
+              optionFilterProp="label"
+              value={preview.areas}
+              onChange={(areas) => setPreview((current) => ({ ...current, areas }))}
+              placeholder="Select applicable Management Areas"
+            />
 
             <Text strong style={{ display: 'block', marginBottom: 4 }}>Source</Text>
             <Input

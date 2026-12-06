@@ -6,8 +6,8 @@ import Map from '@arcgis/core/Map';
 import MapView from '@arcgis/core/views/MapView';
 import Graphic from '@arcgis/core/Graphic';
 import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer';
-import BasemapToggle from '@arcgis/core/widgets/BasemapToggle';
-import Search from '@arcgis/core/widgets/Search';
+import '@arcgis/map-components/components/arcgis-basemap-toggle';
+import '@arcgis/map-components/components/arcgis-search';
 import * as reactiveUtils from '@arcgis/core/core/reactiveUtils';
 import * as webMercatorUtils from '@arcgis/core/geometry/support/webMercatorUtils';
 import '@arcgis/core/assets/esri/themes/light/main.css';
@@ -132,6 +132,8 @@ function WqDataMap({ center = DEFAULT_CENTER,
     const [soilLayerVisible, setSoilLayerVisible] = useState(true);
     const [isMapLoading, setIsMapLoading] = useState(false);
     const mapContainerRef = useRef(null);
+    const searchElementRef = useRef(null);
+    const basemapToggleRef = useRef(null);
     const mapViewRef = useRef(null);
     const userLayerRef = useRef(null);
     const soilLayerRef = useRef(null);
@@ -146,9 +148,11 @@ function WqDataMap({ center = DEFAULT_CENTER,
     }, [mode, sketching]);
 
     useEffect(() => {
-        if (!mapContainerRef.current || mapViewRef.current) return undefined;
+        const searchElement = searchElementRef.current;
+        const basemapToggle = basemapToggleRef.current;
+        if (!mapContainerRef.current || mapViewRef.current || !searchElement || !basemapToggle) return undefined;
 
-        const map = new Map({ basemap: 'streets-vector' });
+        const map = new Map({ basemap: 'streets' });
         const userLayer = new GraphicsLayer({ title: 'Selected geometry' });
         const soilLayer = new GraphicsLayer({ title: 'SSURGO map units' });
         const soilLabelLayer = new GraphicsLayer({ title: 'SSURGO map-unit labels' });
@@ -165,6 +169,25 @@ function WqDataMap({ center = DEFAULT_CENTER,
             constraints: { rotationEnabled: false },
         });
         mapViewRef.current = view;
+        searchElement.view = view;
+        basemapToggle.view = view;
+
+        const handleSearchResult = (event) => {
+            const geometry = event.detail?.result?.feature?.geometry;
+            const location = geometry?.latitude != null && geometry?.longitude != null
+                ? [geometry.latitude, geometry.longitude]
+                : event.detail?.result?.extent?.center
+                    ? [event.detail.result.extent.center.latitude, event.detail.result.extent.center.longitude]
+                    : null;
+
+            if (location) {
+                setMode('point');
+                setPolygonEdges([]);
+                setSelectedPoint(location);
+                view.goTo({ center: [location[1], location[0]], zoom: 14 });
+            }
+        };
+        searchElement.addEventListener('arcgisSelectResult', handleSearchResult);
 
         // query the agwater API for soils data when the map 
         // is clicked or the extent changes
@@ -219,29 +242,7 @@ function WqDataMap({ center = DEFAULT_CENTER,
             const extentHandle = reactiveUtils.watch(() => view.stationary, (isStationary) => {
                 if (isStationary) loadSoilLayer();
             });
-        let searchHandle;
         view.when(() => {
-            const searchWidget = new Search({ view });
-            searchHandle = searchWidget.on('select-result', (event) => {
-                const geometry = event.result?.feature?.geometry;
-                const location = geometry?.latitude != null && geometry?.longitude != null
-                    ? [geometry.latitude, geometry.longitude]
-                    : geometry?.extent?.center
-                        ? [geometry.extent.center.latitude, geometry.extent.center.longitude]
-                        : null;
-
-                if (location) {
-                    setMode('point');
-                    setPolygonEdges([]);
-                    setSelectedPoint(location);
-                    view.goTo({ center: [location[1], location[0]], zoom: 14 });
-                }
-            });
-            view.ui.add(searchWidget, 'top-right');
-            view.ui.add(new BasemapToggle({
-                view,
-                nextBasemap: 'satellite',
-            }), 'bottom-left');
             view.ui.add(createKfLegend(), 'bottom-right');
             loadSoilLayer();
         });
@@ -249,7 +250,9 @@ function WqDataMap({ center = DEFAULT_CENTER,
         return () => {
             clickHandle.remove();
             extentHandle.remove();
-            searchHandle?.remove();
+            searchElement.removeEventListener('arcgisSelectResult', handleSearchResult);
+            searchElement.view = null;
+            basemapToggle.view = null;
             soilRequestRef.current?.abort();
             view.ui.empty('bottom-left');
             view.destroy();
@@ -356,15 +359,19 @@ function WqDataMap({ center = DEFAULT_CENTER,
                     </Button>
                 </Space>
                 <Spin spinning={isMapLoading} tip="Loading soil data...">
-                    <div
-                        ref={mapContainerRef}
-                        style={{
-                            position: 'relative',
-                            width: '100%',
-                            height: 480,
-                            overflow: 'hidden',
-                        }}
-                    />
+                    <div style={{ position: 'relative', width: '100%', height: 480, overflow: 'hidden' }}>
+                        <div ref={mapContainerRef} style={{ width: '100%', height: '100%' }} />
+                        <arcgis-search
+                            ref={searchElementRef}
+                            placeholder="Search for a location"
+                            style={{ position: 'absolute', top: 12, right: 12, zIndex: 1 }}
+                        />
+                        <arcgis-basemap-toggle
+                            ref={basemapToggleRef}
+                            next-basemap="satellite"
+                            style={{ position: 'absolute', top: 64, right: 12, zIndex: 1 }}
+                        />
+                    </div>
                 </Spin>
             </Space>
     );
@@ -487,7 +494,4 @@ WqDataDisplay.propTypes = {
     polygonEdges: PropTypes.arrayOf(PropTypes.arrayOf(PropTypes.number)),
     soilData: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
 };
-
-
-
 
