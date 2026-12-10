@@ -39,15 +39,15 @@ const inputDescriptionRows = [
     {
         key: 'field_area_ha',
         group: 'Field and soil',
-        variable: 'field_area_ha',
-        description: 'Projected field area in hectares.',
+        variable: 'Field Area (ha)',
+        description: 'Contributing field area in hectares.',
         affects: 'Annual erosion and delivered sediment totals.',
         required: 'Yes',
     },
     {
         key: 'field_slope_pct',
         group: 'Field and soil',
-        variable: 'field_slope_pct',
+        variable: 'Field Slope (percent)',
         description: 'Average field slope, in percent.',
         affects: 'RUSLE LS factor and field-slope screening.',
         required: 'Yes',
@@ -55,7 +55,7 @@ const inputDescriptionRows = [
     {
         key: 'field_slope_length_m',
         group: 'Field and soil',
-        variable: 'field_slope_length_m',
+        variable: 'Field Slope Length (m)',
         description: 'Field slope length, in meters.',
         affects: 'RUSLE LS factor.',
         required: 'Yes',
@@ -482,6 +482,7 @@ export default function FilterStripEventCalc({ apiBase = 'https://agwater.org:55
                 </Paragraph>
 
                 <Collapse
+                    accordion
                     style={{ marginBottom: 16 }}
                     items={[...groupedInputDescriptionRows.entries()].map(([group, rows]) => ({
                         key: group,
@@ -510,6 +511,7 @@ export default function FilterStripEventCalc({ apiBase = 'https://agwater.org:55
                 </Paragraph>
 
                 <Collapse
+                    accordion
                     style={{ marginBottom: 16 }}
                     items={[
                         {

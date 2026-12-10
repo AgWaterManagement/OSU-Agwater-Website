@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useState, useRef } from 'react';
+import { useMemo, useEffect, useState, useRef, useCallback } from 'react';
 
 import {Menu, Layout, Card, message, Typography, Divider, Select, Button, Spin, Tabs } from 'antd';
 
@@ -10,8 +10,6 @@ import ModalLogin from './ModalLogin';
 //import AgWqplanLogin from "./AgWqplanLogin";
 import PracticesGuide from './PracticesGuide';
 import PageRating from '../../components/page_rating/PageRating';
-import VFSGuide from './Guides/VFSGuide';
-import VegFilterStrips from './Guides/VegFilterStrips.jsx';
 import WQCalculators from './calculators/WQCalculators';
 import AdminPanel from './AdminPanel';
 
@@ -62,6 +60,18 @@ const AgWqPlan = () => {
   const [loggingIn, setLoggingIn] = useState(false);
   const [userRole, setUserRole] = useState(null);  // User's role (e.g., 'Landowner', 'Resource Conservationist', 'ODA Water Quality Specialist')
   const [loginModalOpen, setLoginModalOpen] = useState(false);
+
+	// data/address management for soil data retrieval, design tools, etc
+	const [soilData, setSoilData] = useState(null);
+	const [precipEventsData, setPrecipEventsData] = useState(null);
+	const [location, setLocation] = useState(null); // lat.lng. object
+	const localAddress=useRef(null);
+  const requestController = useRef(null);
+	const [isLoading, setIsLoading] = useState(false);
+	const [error, setError] = useState(null);
+
+
+
   // -----------------------------------------------------------------------------------
   // global report data state that gets passed to summary and used for PDF generation
   // useStates() reflect data that is reactive
@@ -206,6 +216,99 @@ const AgWqPlan = () => {
       active = false;
     };
   }, []);
+
+
+
+  useEffect(() => () => requestController.current?.abort(), []);
+
+  const handleLocationUpdate = useCallback(async (_location) => {
+    requestController.current?.abort();
+    const controller = new AbortController();
+    requestController.current = controller;
+    setSoilData(null);
+    localAddress.current = null;
+    setError(null);
+    setIsLoading(true);
+
+    setLocation({"latitude": _location.lat, "longitude": _location.lng});
+    // reverse-geococde the selected location to get a human-readable address
+    try {
+      const result = await locator.locationToAddress(
+        "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer",
+        {
+          location: {
+            longitude: _location.lng,
+            latitude: _location.lat,
+          },
+        },
+      );
+      if (requestController.current === controller) {
+        localAddress.current = result?.address
+          ?? result?.attributes?.Match_addr
+          ?? null;
+        console.log("Reverse-geocoded address:", localAddress.current);
+      }
+    } catch (geocodeError) {
+      if (requestController.current === controller && geocodeError.name !== "AbortError") {
+        console.error("Error reverse-geocoding selected location:", geocodeError);
+      }
+    }
+
+    try {
+      const params = new URLSearchParams({
+        latitude: String(_location.lat),
+        longitude: String(_location.lng),
+      });
+      const response = await fetch(
+        `${API_BASE}/data/soils/ssurgo/point?${params}`,
+        { signal: controller.signal },
+      );
+      if (!response.ok) {
+        throw new Error(`Soil data request failed (${response.status}).`);
+      }
+      setSoilData(await response.json());
+      setMapOpen(false); // Automatically close the map when data is successfully loaded
+    } catch (fetchError) {
+      if (fetchError.name !== 'AbortError') {
+        console.error('Error retrieving soil data:', fetchError);
+        setError('Unable to retrieve soil data for this location.');
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
+    }
+    // get climate data for the location
+    try {
+      const params = new URLSearchParams({
+        latitude: String(_location.lat),
+        longitude: String(_location.lng),
+
+      });
+      const response = await fetch(
+        `${API_BASE}/data/weather/precip/event?${params}`,
+        { signal: controller.signal },
+      );
+      if (!response.ok) {
+        throw new Error(`Climate data request failed (${response.status}).`);
+      }
+      setPrecipEventsData(await response.json());
+      setMapOpen(false); // Automatically close the map when data is successfully loaded
+    } catch (fetchError) {
+      if (fetchError.name !== 'AbortError') {
+        console.error('Error retrieving climate data:', fetchError);
+        setError('Unable to retrieve climate data for this location.');
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
+    }
+
+    
+  }, []);
+
+
 
 
 
@@ -423,6 +526,9 @@ const AgWqPlan = () => {
                 setLoggingIn={setLoggingIn}
 
                 savePlan={SavePlan}
+
+
+                
 
               />
             )}

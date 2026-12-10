@@ -211,12 +211,56 @@ export default function FilterStripCalc({ apiBase = 'https://agwater.org:5556' }
 	return (
 		<Space direction="vertical" size="large" style={{ display: 'flex' }}>
 			<div>
-				<Title level={3}>Vegetated Filter Strip Design Calculator</Title>
+				<Title level={3}>Simple Vegetated Filter Strip Design Calculator</Title>
 				<Paragraph type="secondary">
-					Estimate the filter strip width needed to meet a sediment accumulation design life,
+					This tool estimates the filter strip width needed to meet a sediment accumulation design life,
 					or check a proposed width. The calculation is based on USDA-NRCS Agronomy Technical
 					Note No. 2 and reports sediment-related criteria; it does not quantify pollutant removal.
 				</Paragraph>
+                <Paragraph type="secondary">
+                    The processes considered in this calculator are based on the USDA-NRCS 
+                    Agronomy Technical Note No. 2, which provides guidance for designing 
+                    vegetated filter strips to reduce sediment and pollutant transport 
+                    from agricultural fields, and are depicted in the diagram below. 
+                    These processes include sediment delivery to the filter strip, trapping efficiency,
+                    and the contributing-area-to-strip-area ratio. The calculator also
+                    checks site conditions such as slope, vegetation density, and flow characteristics
+                    and alerts the user to any potential issues.
+                </Paragraph>
+                
+                <figure style={{ textAlign: 'center', margin: '16px auto', width: '100%', maxWidth: 600 }}>
+                    <img
+                        style={{ width: '100%', height: 'auto', border: 'none', borderRadius: 4 }}
+                        src="/images/AgWqPlan/Vegetated_Filter_Strip_Design_Algorithm.png"
+                        alt="Filter Strip Calculation Diagram"
+                    />
+                    <figcaption>Diagram of flow through a vegetated filter strip, showing sediment and
+                         dissolved pollutant removal as conceptualized in the design tool.</figcaption>
+                </figure>
+
+                <Paragraph type="secondary">
+                    Sediment accumulation is estimated from sediment delivery at the strip's
+                    upslope edge, trapping efficiency, and the contributing-area-to-strip-area
+                    ratio. If a strip width is supplied, its life span is evaluated; otherwise,
+                    the minimum width needed to meet the target life span is calculated.
+                    Sediment delivery is in tons/acre/year, areas are in acres, and all
+                    dimensions are in feet unless otherwise noted. Trapping efficiency is a
+                    fraction from 0 to 1. It may be calculated from the sediment rate leaving
+                    the strip instead.
+                </Paragraph>
+                <Paragraph type="secondary">
+                    The guide also requires at least a 1 percent entering slope, dense
+                    vegetation with stems less than 1 inch apart, a leading edge near contour,
+                    and no untreated concentrated flow. The guide does not provide a
+                    quantitative pollutant-removal model; this function reports sediment
+                    trapping and applicable design checks only.  Nor does the model consider
+                    event-based sediment delivery, which may be significant in some areas. 
+                </Paragraph>
+                <Paragraph type="secondary">
+                    The calculator is intended for preliminary screening and planning of a
+                    vegetated filter strip as conceptualized in this design tool. Note that
+                    results are preliminary screening estimates, not a certified site design.
+                </Paragraph>
 			</div>
 
 			<Form form={form} layout="vertical" initialValues={defaultValues} onFinish={handleSubmit}>

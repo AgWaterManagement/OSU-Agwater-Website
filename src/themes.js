@@ -127,6 +127,9 @@ export const darkTheme = {
             colorTextSecondary: 'lightgray',
             colorFillTertiary: 'lightgray',
         },
+        Switch : {
+            colorTextQuartenary: 'lightgray',
+        },
         Table: {
             headerBg: 'darkslategray',
             headerColor: '#eeeeee',

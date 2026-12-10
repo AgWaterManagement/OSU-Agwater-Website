@@ -15,6 +15,23 @@ import {
 const { Title, Text } = Typography;
 const { Option } = Select;
 
+function weightedAverage(values) {
+  const validValues = values.filter(
+    ({ value, weight }) =>
+      Number.isFinite(value) && Number.isFinite(weight) && weight > 0
+  );
+  const totalWeight = validValues.reduce((sum, item) => sum + item.weight, 0);
+
+  if (!totalWeight) {
+    return null;
+  }
+
+  return validValues.reduce(
+    (sum, item) => sum + item.value * item.weight,
+    0
+  ) / totalWeight;
+}
+
 /**
  * SSURGO Soil Results
  *
@@ -36,6 +53,60 @@ const SSURGOTable = ({ soilData }) => {
 
   // Select the dominant component initially
   const dominantComponent = soilData?.dominant_component;
+  const aggregateErodibility = weightedAverage(
+    components.map((component) => {
+      const surfaceHorizon = component.horizons?.[0];
+      return {
+        value: surfaceHorizon?.erodibility?.kw_factor
+          ?? surfaceHorizon?.erodibility?.kf_factor,
+        weight: component.component_percent,
+      };
+    })
+  );
+  const dominantSoilType =
+    dominantComponent?.horizons?.[0]?.texture?.class || null;
+  const aggregateHydraulicConductivity = weightedAverage(
+    components.flatMap((component) =>
+      (component.horizons || []).map((horizon) => {
+        const topDepth = horizon.depth?.top_cm;
+        const bottomDepth = horizon.depth?.bottom_cm;
+        const horizonThickness = Number.isFinite(topDepth) && Number.isFinite(bottomDepth)
+          ? bottomDepth - topDepth
+          : 0;
+
+        return {
+          value: Number.isFinite(horizon.physical?.ksat_um_sec)
+            ? horizon.physical.ksat_um_sec * 3.6
+            : null,
+          weight: component.component_percent * horizonThickness,
+        };
+      })
+    )
+  );
+  const erodibilityClass = aggregateErodibility == null
+    ? null
+    : aggregateErodibility <= 0.2
+      ? { label: "Low (≤0.20)", color: "green" }
+      : aggregateErodibility <= 0.4
+        ? { label: "Medium (0.20–0.40)", color: "gold" }
+        : { label: "High (>0.40)", color: "red" };
+  const hydraulicConductivityClass = aggregateHydraulicConductivity == null
+    ? null
+    : aggregateHydraulicConductivity < 3.6
+      ? { label: "Low (<3.6)", color: "green" }
+      : aggregateHydraulicConductivity <= 36
+        ? { label: "Medium (3.6–36)", color: "gold" }
+        : { label: "High (>36)", color: "red" };
+  const hydrologicGroup = dominantComponent?.hydrologic_soil_group;
+  const hydrologicGroupInfo = {
+    A: { description: "High infiltration", color: "green" },
+    B: { description: "Moderate infiltration", color: "blue" },
+    C: { description: "Slow infiltration", color: "gold" },
+    D: { description: "Very slow infiltration", color: "red" },
+    "A/D": { description: "Drainage-dependent", color: "purple" },
+    "B/D": { description: "Drainage-dependent", color: "purple" },
+    "C/D": { description: "Drainage-dependent", color: "purple" },
+  }[String(hydrologicGroup || "").toUpperCase().replace(/\s/g, "")];
   const selectedComponent = useMemo(() => {
     if (!components.length) {
       return null;
@@ -230,17 +301,11 @@ const SSURGOTable = ({ soilData }) => {
 
       render: (_, record) => {
 
-        const layers =
-          record.restrictive_layers || [];
-
-        if (!layers.length) {
-          return "None";
-        }
 
         return (
           <Space direction="vertical" size={0}>
 
-            {layers.map((layer, index) => (
+            {(record.restrictive_layers || []).map((layer, index) => (
 
               <Text key={index}>
 
@@ -436,21 +501,14 @@ const SSURGOTable = ({ soilData }) => {
           2
         )
     },
-
-
     {
       title: "Ksat",
       key: "ksat",
       width: 100,
 
       render: (_, record) =>
-        formatNumber(
-          record.physical?.ksat_um_sec,
-          2
-        )
+        formatNumber(record.physical?.ksat_um_sec,2)
     },
-
-
     {
       title: "Organic Matter %",
       key: "organic_matter",
@@ -462,8 +520,6 @@ const SSURGOTable = ({ soilData }) => {
           1
         )
     },
-
-
     {
       title: "pH",
       key: "ph",
@@ -475,8 +531,6 @@ const SSURGOTable = ({ soilData }) => {
           1
         )
     },
-
-
     {
       title: "CEC",
       key: "cec",
@@ -488,8 +542,6 @@ const SSURGOTable = ({ soilData }) => {
           1
         )
     },
-
-
     {
       title: "K Factor",
       key: "kwfact",
@@ -538,124 +590,98 @@ const SSURGOTable = ({ soilData }) => {
         title="SSURGO Soil Information"
         style={{ marginBottom: 16 }}
       >
-
         <Row gutter={[16, 16]}>
-
-          <Col xs={24} md={12} lg={8}>
-
-            <Statistic
-              title="Map Unit"
-              value={
-                soilData.map_unit?.symbol || "—"
-              }
-            />
-
-            <Text type="secondary">
+          <Col xs={24} md={12}>
+            <Title level={4}>
               {soilData.map_unit?.name}
-            </Text>
+            </Title>
 
           </Col>
 
 
-          <Col xs={12} md={6} lg={4}>
-
+          <Col xs={12} md={6}>
             <Statistic
               title="MUKEY"
-              value={
-                soilData.map_unit?.mukey || "—"
+              groupSeparator=""
+              value={formatNumber(
+                soilData.map_unit?.mukey,0) || "—"
               }
             />
-
           </Col>
 
-
-          <Col xs={12} md={6} lg={4}>
-
+          <Col xs={12} md={6}>
             <Statistic
               title="Components"
               value={components.length}
             />
-
           </Col>
-
-
-          <Col xs={12} md={6} lg={4}>
-
-            <Statistic
-              title="Latitude"
-              value={
-                formatNumber(
-                  soilData.location?.latitude,
-                  5
-                )
-              }
-            />
-
-          </Col>
-
-
-          <Col xs={12} md={6} lg={4}>
-
-            <Statistic
-              title="Longitude"
-              value={
-                formatNumber(
-                  soilData.location?.longitude,
-                  5
-                )
-              }
-            />
-
-          </Col>
-
         </Row>
 
 
-        <Descriptions
-          bordered
-          size="small"
-          column={{
-            xs: 1,
-            sm: 2,
-            md: 3
-          }}
-          style={{ marginTop: 20 }}
-        >
-
-          <Descriptions.Item label="Map Unit">
-            {soilData.map_unit?.name || "—"}
-          </Descriptions.Item>
-
-          <Descriptions.Item label="Map Unit Symbol">
-            {soilData.map_unit?.symbol || "—"}
-          </Descriptions.Item>
-
-          <Descriptions.Item label="National Symbol">
-            {soilData.map_unit?.national_symbol || "—"}
-          </Descriptions.Item>
-
-          <Descriptions.Item label="Map Unit Kind">
-            {soilData.map_unit?.kind || "—"}
-          </Descriptions.Item>
-
-          <Descriptions.Item label="Latitude">
-            {formatNumber(
-              soilData.location?.latitude,
-              5
-            )}
-          </Descriptions.Item>
-
-          <Descriptions.Item label="Longitude">
-            {formatNumber(
-              soilData.location?.longitude,
-              5
-            )}
-          </Descriptions.Item>
-
-        </Descriptions>
-
       </Card>
 
+      <Card
+        title="Aggregate Soil Statistics"
+        style={{ marginBottom: 16 }}
+      >
+        <Row gutter={[16, 16]}>
+          <Col xs={24} sm={12} xl={6}>
+            <Statistic
+              title="Aggregate soil erodibility (Kw)"
+              value={aggregateErodibility ?? "Not available"}
+              precision={aggregateErodibility == null ? undefined : 3}
+              valueStyle={aggregateErodibility == null ? { fontSize: 20 } : undefined}
+              suffix={erodibilityClass && (
+                <span style={{ display: "inline-flex", alignItems: "center", verticalAlign: "middle" }}>
+                  <Tag color={erodibilityClass.color} style={{ marginInlineEnd: 0 }}>
+                    {erodibilityClass.label}
+                  </Tag>
+                </span>
+              )}
+            />
+          </Col>
+          <Col xs={24} sm={12} xl={6}>
+            <Statistic
+              title="Dominant soil type"
+              value={dominantSoilType || "Not available"}
+              valueStyle={{ fontSize: 20 }}
+            />
+            {!dominantSoilType && (
+              <Text type="secondary">No surface-horizon texture is available for the dominant component.</Text>
+            )}
+          </Col>
+          <Col xs={24} sm={12} xl={6}>
+            <Statistic
+              title="Dominant hydrologic soil group"
+              value={hydrologicGroup || "Not available"}
+              valueStyle={{ fontSize: 20 }}
+              suffix={hydrologicGroupInfo && (
+                <span style={{ display: "inline-flex", alignItems: "center", verticalAlign: "middle" }}>
+                  <Tag color={hydrologicGroupInfo.color} style={{ marginInlineEnd: 0 }}>
+                    {hydrologicGroupInfo.description}
+                  </Tag>
+                </span>
+              )}
+            />
+          </Col>
+          <Col xs={24} sm={12} xl={6}>
+            <Statistic
+              title="Aggregate hydraulic conductivity (Ksat)"
+              value={aggregateHydraulicConductivity ?? "Not available"}
+              precision={aggregateHydraulicConductivity == null ? undefined : 2}
+              valueStyle={aggregateHydraulicConductivity == null ? { fontSize: 20 } : undefined}
+              suffix={hydraulicConductivityClass && (
+                <span style={{ display: "inline-flex", alignItems: "center", verticalAlign: "middle" }}>
+                  <span style={{ marginRight: 4 }}>mm/hr</span>
+                  <Tag color={hydraulicConductivityClass.color} style={{ marginInlineEnd: 0 }}>
+                    {hydraulicConductivityClass.label}
+                  </Tag>
+                </span>
+              )}
+            />
+          </Col>
+        </Row>
+      </Card>
 
       {/* ======================================================
           COMPONENT TABLE

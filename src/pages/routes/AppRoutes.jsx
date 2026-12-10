@@ -77,6 +77,7 @@ const AppPageRoute = () => {
     const { pathname } = useLocation();
     const normalizedPath = pathname.replace(/\/+$/, '').replace(/^\/+/, '');
     const loadPage = appPages[`../../${normalizedPath}.jsx`];
+    console.log('Dynamic AppPageRoute: pathname:', pathname, 'normalizedPath:', normalizedPath, 'loadPage:', loadPage);
     const Page = useMemo(() => (loadPage ? lazy(loadPage) : null), [loadPage]);
 
     if (!Page) {
