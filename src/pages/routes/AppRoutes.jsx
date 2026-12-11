@@ -45,7 +45,7 @@ import ExperimentCard from '../../pages/sensor_experiment_cards/SensorExperiment
 import GetSensorObservations from '../../pages/get_sensor_observations/GetSensorObservations';
 
 import AgWqPlan from '../../apps/ag_wq_plan/AgWqPlan';
-import AgWqPlanEditor from '../../apps/ag_wq_plan/AgWqPlanEditor';
+import Guide from '../../apps/ag_wq_plan/Guides/Guides';
 
 import NewExperiment from '../../pages/new_experiment/NewExperiment';
 import NeedsAssessment from '../../components/needs_assessment/NeedsAssessment';
@@ -110,8 +110,11 @@ const AppRoutes = () => (
         <Route path="/apps/vegNutrientPlan" element={<VegNutrientPlan />} />
         <Route path="/apps/irrigationMeasurement" element={<IrrigationMeasurement />} />
 
-        <Route path="/apps/agWqPlan" element={<AgWqPlan />} />
-        <Route path="/apps/agWqPlanEditor" element={<AgWqPlanEditor />} />
+        <Route path="/apps/agWqPlan" element={<AgWqPlan />} >
+            <Route path="guides" element={<Guide />} >
+                <Route path=":guide/lat/:latitude/lng/:longitude" element={<Guide />} />
+            </Route>
+        </Route>
 
         <Route path="/apps/agSNA" element={<AgSNA />} />        
         <Route path="/apps/wotus" element={<Wotus />} />

@@ -1,6 +1,7 @@
 import { isValidElement, useCallback, useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Alert, Button, Card, Collapse, Col, Image, Input, List, Row, Space, Spin, Typography, Table, } from 'antd';
+import * as locator from '@arcgis/core/rest/locator';
 import {
 	CartesianGrid,
 	Line,
@@ -187,7 +188,7 @@ const getSearchableText = (value) => {
 };
 
 
-const VegFilterStrips = (location, localAddress) => {
+const VegFilterStrips = ({ latitude, longitude }) => {
 	const [searchText, setSearchText] = useState('');
 	const [activeKeys, setActiveKeys] = useState([]); //sections.map(({ key }) => key));
 
@@ -196,47 +197,63 @@ const VegFilterStrips = (location, localAddress) => {
 	// data management for soil data retrieval, design tools, etc
 	const [soilData, setSoilData] = useState(null);
 	const [precipEventsData, setPrecipEventsData] = useState(null);
-	//const localAddress = useRef(null);
+	const [localAddress, setLocalAddress] = useState(null);
 	//const [location, setLocation] = useState(null); // lat.lng. object
 
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState(null);
 	const requestController = useRef(null);
+	const geocodeRequestId = useRef(0);
 
 	useEffect(() => () => requestController.current?.abort(), []);
+
+	const reverseGeocode = useCallback(async (lat, lng) => {
+		const requestId = ++geocodeRequestId.current;
+		setLocalAddress(null);
+
+		if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+			return;
+		}
+
+		try {
+			const result = await locator.locationToAddress(
+				'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer',
+				{ location: { latitude: lat, longitude: lng } },
+			);
+			if (geocodeRequestId.current === requestId) {
+				setLocalAddress(result?.address ?? result?.attributes?.Match_addr ?? null);
+			}
+		} catch (geocodeError) {
+			if (geocodeRequestId.current === requestId) {
+				console.error('Error reverse-geocoding selected location:', geocodeError);
+			}
+		}
+	}, []);
+
+	useEffect(() => {
+		const lat = Number(latitude);
+		const lng = Number(longitude);
+		if (latitude == null || longitude == null || latitude === '' || longitude === '') {
+			setLocalAddress(null);
+			geocodeRequestId.current += 1;
+			return;
+		}
+
+		reverseGeocode(lat, lng);
+		return () => {
+			geocodeRequestId.current += 1;
+		};
+	}, [latitude, longitude, reverseGeocode]);
 
 	const handleLocationUpdate = useCallback(async (_location) => {
 		requestController.current?.abort();
 		const controller = new AbortController();
 		requestController.current = controller;
 		setSoilData(null);
-		localAddress.current = null;
 		setError(null);
 		setIsLoading(true);
 
-		setLocation({ "latitude": _location.lat, "longitude": _location.lng });
-		// reverse-geococde the selected location to get a human-readable address
-		try {
-			const result = await locator.locationToAddress(
-				"https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer",
-				{
-					location: {
-						longitude: _location.lng,
-						latitude: _location.lat,
-					},
-				},
-			);
-			if (requestController.current === controller) {
-				localAddress.current = result?.address
-					?? result?.attributes?.Match_addr
-					?? null;
-				console.log("Reverse-geocoded address:", localAddress.current);
-			}
-		} catch (geocodeError) {
-			if (requestController.current === controller && geocodeError.name !== "AbortError") {
-				console.error("Error reverse-geocoding selected location:", geocodeError);
-			}
-		}
+		reverseGeocode(_location.lat, _location.lng);
 
 		try {
 			const params = new URLSearchParams({
@@ -290,7 +307,7 @@ const VegFilterStrips = (location, localAddress) => {
 		}
 
 
-	}, []);
+	}, [reverseGeocode]);
 
 
 
@@ -640,7 +657,7 @@ const VegFilterStrips = (location, localAddress) => {
 
 					{localAddress ? (
 						<Paragraph>
-							Local data for the selected location:
+							Local data for the selected location: <Text strong>{localAddress}</Text>
 						</Paragraph>
 					) : (
 						<Paragraph>
@@ -690,7 +707,7 @@ const VegFilterStrips = (location, localAddress) => {
 						setMapOpen={setMapOpen}
 						handleLocationUpdate={handleLocationUpdate}
 						error={error}
-						localAddress={localAddress.current}
+						localAddress={localAddress}
 					/>
 				</>
 			),
@@ -912,6 +929,11 @@ const VegFilterStrips = (location, localAddress) => {
 			)}
 		</div>
 	);
+};
+
+VegFilterStrips.propTypes = {
+	latitude: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+	longitude: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
 };
 
 export default VegFilterStrips;
