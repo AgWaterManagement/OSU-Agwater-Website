@@ -18,7 +18,7 @@ import Zoom from "@arcgis/core/widgets/Zoom.js";
 
 //const API_BASE = 'https://agwater.org:5556';
 
-const LocatorMap = ({ updateLocation }) => {
+const LocatorMap = ({ handleLocationUpdate }) => {
 
 	const mapDiv = useRef(null);
 	const basemapGalleryRef = useRef(null);
@@ -64,7 +64,7 @@ const LocatorMap = ({ updateLocation }) => {
 				},
 			}));
 			view.goTo({ center: [point.longitude, point.latitude], zoom: 14 });
-			updateLocation({ lat: point.latitude, lng: point.longitude });
+			handleLocationUpdate({ lat: point.latitude, lng: point.longitude });
 		};
 
 		const clickHandle = view.on('click', (event) => {
@@ -127,7 +127,7 @@ const LocatorMap = ({ updateLocation }) => {
 			view.destroy();
 		};
 
-	}, [updateLocation]);
+	}, [handleLocationUpdate]);
 
 	return (
 		<>
@@ -167,32 +167,37 @@ LocatorMap.propTypes = {
 };
 
 
-const ModalLocatorMap = ({ updateLocation }) => {
-	const [isModalVisible, setIsModalVisible] = useState(false);
 
-	const showModal = () => {
-		setIsModalVisible(true);
-	};
+const ModalLocatorMap = ({ isOpen, setIsOpen, handleLocationUpdate }) => {
 
 	const handleOk = () => {
-		setIsModalVisible(false);
+
+		setIsOpen(false);
 	};
 
 	const handleCancel = () => {
-		setIsModalVisible(false);
+		setIsOpen(false);
 	};
 
 	return (
 		<>
-			<Button type="primary" onClick={showModal}>
-				Open Modal
-			</Button>
 			<Modal
 				title="Select Location"
-				onOk={handleOk}
-				onCancel={handleCancel}
-			>
-				<LocatorMap updateLocation={updateLocation} />
+		        closable={{ 'aria-label': 'Custom Close Button' }}
+        		open={isOpen}
+    		    onOk={handleOk}
+        		onCancel={handleCancel}
+				width={{
+			        xs: '90%',
+			        sm: '80%',
+			        md: '70%',
+			        lg: '60%',
+			        xl: '50%',
+			        xxl: '40%',
+			    }}			>
+				<Text type="secondary">Click on the map to select a location, or use the
+					 search tool to find an address or place.</Text>
+				<LocatorMap handleLocationUpdate={handleLocationUpdate} />
 			</Modal>
 		</>
 	);

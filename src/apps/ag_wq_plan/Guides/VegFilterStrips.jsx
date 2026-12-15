@@ -1,7 +1,7 @@
 import { isValidElement, useCallback, useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Alert, Button, Card, Collapse, Col, Image, Input, List, Row, Space, Spin, Typography, Table, } from 'antd';
-import * as locator from '@arcgis/core/rest/locator';
+//import * as locator from '@arcgis/core/rest/locator';
 import {
 	CartesianGrid,
 	Line,
@@ -18,7 +18,7 @@ import SSURGOTable from '../maps/SSURGOTable';
 import FilterStripCalc from '../calculators/FilterStripCalc';
 import FilterStripEventCalc from '../calculators/FilterStripEventCalc';
 
-const API_BASE = 'https://agwater.org:5556';
+//const API_BASE = 'https://agwater.org:5556';
 
 import ModalLocatorMap from '../LocatorMap';
 
@@ -33,8 +33,8 @@ import figure6 from './assets/vegetated-filter-strips-figure-6.png';
 import figure7 from './assets/vegetated-filter-strips-figure-7.png';
 import figure10 from './assets/vegetated-filter-strips-figure-10.png';
 
-const Figure = ({ src, alt, caption }) => (
-	<figure style={{ margin: '24px 0', textAlign: 'center' }}>
+const Figure = ({ src, alt, caption, style }) => (
+	<figure style={{ margin: '24px 0', textAlign: 'center', ...style }}>
 		<Image src={src} alt={alt} style={{ maxWidth: '100%', maxHeight: 520, objectFit: 'contain' }} />
 		{caption && (
 			<figcaption style={{ marginTop: 8, fontSize: 13 }}>
@@ -48,6 +48,7 @@ Figure.propTypes = {
 	src: PropTypes.string.isRequired,
 	alt: PropTypes.string.isRequired,
 	caption: PropTypes.string,
+	style: PropTypes.object,
 };
 
 
@@ -188,128 +189,38 @@ const getSearchableText = (value) => {
 };
 
 
-const VegFilterStrips = ({ latitude, longitude }) => {
+
+const LocatorText = ({ localAddress, setMapOpen }) => {
+	return (
+		<>
+			{localAddress ? (
+				<Paragraph>
+					Local data for the selected location: <Text strong>{localAddress}</Text>
+					<Button type="link" onClick={() => setMapOpen(true)} style={{ marginLeft: 8 }}>
+						Change Location
+					</Button>
+				</Paragraph>
+			) : (
+				<Paragraph>
+					Set a location in Oregon to view local data.
+					The selected location will be used to determine 
+					local data for the selected area, including soil erodibility, slope, and other factors that 
+					may influence the design of a vegetated filter strip.
+					<Button type="link" onClick={() => setMapOpen(true)}>
+						Set Location...
+					</Button>
+				</Paragraph>
+			)}
+		</>
+	);
+};
+
+const VegFilterStrips = ({ latitude, longitude, localAddress, soilData, precipEventsData, handleLocationUpdate }) => {
 	const [searchText, setSearchText] = useState('');
 	const [activeKeys, setActiveKeys] = useState([]); //sections.map(({ key }) => key));
+	//const addressText = typeof localAddress === 'string' ? localAddress : null;
 
 	const [mapOpen, setMapOpen] = useState(true);
-
-	// data management for soil data retrieval, design tools, etc
-	const [soilData, setSoilData] = useState(null);
-	const [precipEventsData, setPrecipEventsData] = useState(null);
-	const [localAddress, setLocalAddress] = useState(null);
-	//const [location, setLocation] = useState(null); // lat.lng. object
-
-	const [isLoading, setIsLoading] = useState(false);
-	const [error, setError] = useState(null);
-	const requestController = useRef(null);
-	const geocodeRequestId = useRef(0);
-
-	useEffect(() => () => requestController.current?.abort(), []);
-
-	const reverseGeocode = useCallback(async (lat, lng) => {
-		const requestId = ++geocodeRequestId.current;
-		setLocalAddress(null);
-
-		if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-			return;
-		}
-
-		try {
-			const result = await locator.locationToAddress(
-				'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer',
-				{ location: { latitude: lat, longitude: lng } },
-			);
-			if (geocodeRequestId.current === requestId) {
-				setLocalAddress(result?.address ?? result?.attributes?.Match_addr ?? null);
-			}
-		} catch (geocodeError) {
-			if (geocodeRequestId.current === requestId) {
-				console.error('Error reverse-geocoding selected location:', geocodeError);
-			}
-		}
-	}, []);
-
-	useEffect(() => {
-		const lat = Number(latitude);
-		const lng = Number(longitude);
-		if (latitude == null || longitude == null || latitude === '' || longitude === '') {
-			setLocalAddress(null);
-			geocodeRequestId.current += 1;
-			return;
-		}
-
-		reverseGeocode(lat, lng);
-		return () => {
-			geocodeRequestId.current += 1;
-		};
-	}, [latitude, longitude, reverseGeocode]);
-
-	const handleLocationUpdate = useCallback(async (_location) => {
-		requestController.current?.abort();
-		const controller = new AbortController();
-		requestController.current = controller;
-		setSoilData(null);
-		setError(null);
-		setIsLoading(true);
-
-		reverseGeocode(_location.lat, _location.lng);
-
-		try {
-			const params = new URLSearchParams({
-				latitude: String(_location.lat),
-				longitude: String(_location.lng),
-			});
-			const response = await fetch(
-				`${API_BASE}/data/soils/ssurgo/point?${params}`,
-				{ signal: controller.signal },
-			);
-			if (!response.ok) {
-				throw new Error(`Soil data request failed (${response.status}).`);
-			}
-			setSoilData(await response.json());
-			setMapOpen(false); // Automatically close the map when data is successfully loaded
-		} catch (fetchError) {
-			if (fetchError.name !== 'AbortError') {
-				console.error('Error retrieving soil data:', fetchError);
-				setError('Unable to retrieve soil data for this location.');
-			}
-		} finally {
-			if (!controller.signal.aborted) {
-				setIsLoading(false);
-			}
-		}
-		// get climate data for the location
-		try {
-			const params = new URLSearchParams({
-				latitude: String(_location.lat),
-				longitude: String(_location.lng),
-
-			});
-			const response = await fetch(
-				`${API_BASE}/data/weather/precip/event?${params}`,
-				{ signal: controller.signal },
-			);
-			if (!response.ok) {
-				throw new Error(`Climate data request failed (${response.status}).`);
-			}
-			setPrecipEventsData(await response.json());
-			setMapOpen(false); // Automatically close the map when data is successfully loaded
-		} catch (fetchError) {
-			if (fetchError.name !== 'AbortError') {
-				console.error('Error retrieving climate data:', fetchError);
-				setError('Unable to retrieve climate data for this location.');
-			}
-		} finally {
-			if (!controller.signal.aborted) {
-				setIsLoading(false);
-			}
-		}
-
-
-	}, [reverseGeocode]);
-
-
 
 	const sections = [
 		{
@@ -607,6 +518,7 @@ const VegFilterStrips = ({ latitude, longitude }) => {
 						src={figure5}
 						alt="Illustration of how sediment accumulation and limited maintenance can change a filter strip over time."
 						caption="Figure 7. An exaggerated drawing to show how minimal maintenance might impact the VFS."
+						style={{ maxWidth: '800px' }}
 					/>
 				</>
 			),
@@ -655,26 +567,7 @@ const VegFilterStrips = ({ latitude, longitude }) => {
 				<>
 					<Title level={3}>Local Data</Title>
 
-					{localAddress ? (
-						<Paragraph>
-							Local data for the selected location: <Text strong>{localAddress}</Text>
-						</Paragraph>
-					) : (
-						<Paragraph>
-							Set a location in Oregon to view local data.
-							The selected location will be used to determine 
-							local data for the selected area, including soil erodibility, slope, and other factors that 
-							may influence the design of a vegetated filter strip.
-							<Button type="primary" onClick={() => setMapOpen(true)}>
-								Select Location
-							</Button>
-						</Paragraph>
-					)}
-
-					{ mapOpen && (
-						<ModalLocatorMap />
-					)}
-
+					<LocatorText localAddress={localAddress} setMapOpen={setMapOpen} />
 
 					<Collapse
 						accordion
@@ -700,14 +593,25 @@ const VegFilterStrips = ({ latitude, longitude }) => {
 			searchText: 'data design site sediment organic materials total suspended solids TSS phosphorus nitrogen runoff infiltration dissolved contaminants retention width 70% 80%',
 			content: (
 				<>
-					<DesignTools
-						soilData={soilData}
-						isLoading={isLoading ? true : false}
-						mapOpen={mapOpen}
-						setMapOpen={setMapOpen}
-						handleLocationUpdate={handleLocationUpdate}
-						error={error}
-						localAddress={localAddress}
+					<Title level={3}>Local Data</Title>
+
+					<LocatorText localAddress={localAddress} setMapOpen={setMapOpen} />
+
+					<Collapse
+						accordion
+						defaultActiveKey={['filter_strip_design']}
+						items={[
+							{
+								key: 'filter_strip',
+								label: 'Simple Filter Strip Designer',
+								children: <FilterStripCalc soilData={soilData} />,
+							},
+							{
+								key: 'filter_strip_events',
+								label: 'Advanced Filter Strip Designer',
+								children: <FilterStripEventCalc soilData={soilData} />,
+							},
+						]}
 					/>
 				</>
 			),
@@ -927,6 +831,11 @@ const VegFilterStrips = ({ latitude, longitude }) => {
 					description="Try another word or clear the search to view the full guide."
 				/>
 			)}
+
+			{ mapOpen && (
+				<ModalLocatorMap isOpen={mapOpen} setIsOpen={setMapOpen} handleLocationUpdate={handleLocationUpdate} />
+			)}
+
 		</div>
 	);
 };
@@ -934,6 +843,8 @@ const VegFilterStrips = ({ latitude, longitude }) => {
 VegFilterStrips.propTypes = {
 	latitude: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
 	longitude: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+	localAddress: PropTypes.string,
+	setLocalAddress: PropTypes.func,
 };
 
 export default VegFilterStrips;

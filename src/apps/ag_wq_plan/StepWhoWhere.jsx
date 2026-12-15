@@ -65,7 +65,7 @@ const StepWhoWhere = ({
   commoditiesData, // farm/operation types
   setError,
   savePlan,  // function to save the current plan/report
-  isDirty, setIsDirty // function to set the dirty state of the plan
+  isDirty,   // ref to set the dirty state of the plan
 }) => {
   const [photoPickerOpen, setPhotoPickerOpen] = useState(false);
   // each with { name, url, description, uploaded?, serverInfo? }
@@ -171,7 +171,6 @@ const StepWhoWhere = ({
   const _setSiteDescription = (value) => {
     isDirty.current = true;
     //setIsDirty(true);
-
 
     setCurrentPlan((prevPlan) => ({
       ...prevPlan,

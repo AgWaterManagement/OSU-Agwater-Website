@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Alert, Table, Tag, Typography, message } from 'antd';
+import { Alert, Button, Modal, Table, Tag, Typography, message } from 'antd';
+import { DeleteOutlined } from '@ant-design/icons';
 import { secrets } from '../../secrets.js';
 
 const { Text, Title } = Typography;
@@ -9,6 +10,7 @@ const UserManager = ({ apiBase = 'https://agwater.org:5556' }) => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [deletingUserKey, setDeletingUserKey] = useState(null);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -45,6 +47,51 @@ const UserManager = ({ apiBase = 'https://agwater.org:5556' }) => {
   useEffect(() => {
     fetchUsers();
   }, [fetchUsers]);
+
+  const deleteUser = (user) => {
+    const identifier = user.id ? { id: user.id } : user.username ? { username: user.username } : null;
+    const userID = user.id || user.username || user.email;
+
+    if (!identifier) {
+      message.error('Cannot delete this user: no user ID or username is available.');
+      return;
+    }
+
+    Modal.confirm({
+      title: 'Delete user',
+      content: `Are you sure you want to delete "${user.username || user.email || 'this user'}"?`,
+      okText: 'Delete',
+      okType: 'danger',
+      cancelText: 'Cancel',
+      onOk: async () => {
+        setDeletingUserKey(userID);
+        try {
+          const response = await fetch(
+            `${apiBase}/agwqplan/auth/users`,
+            {
+              method: 'DELETE',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-API-Key': secrets.agwater_api_key,
+              },
+              body: JSON.stringify(identifier),
+            },
+          );
+          const responseBody = await response.json().catch(() => ({}));
+          if (!response.ok || responseBody.success === false) {
+            throw new Error(responseBody.error || responseBody.message || `Unable to delete user (${response.status}).`);
+          }
+
+          setUsers((currentUsers) => currentUsers.filter((item) => item !== user));
+          message.success(responseBody.message || 'User deleted successfully.');
+        } catch (deleteError) {
+          message.error(deleteError.message || 'Unable to delete user.');
+        } finally {
+          setDeletingUserKey(null);
+        }
+      },
+    });
+  };
 
   const columns = [
     {
@@ -98,6 +145,20 @@ const UserManager = ({ apiBase = 'https://agwater.org:5556' }) => {
       render: (role) => role
         ? <Tag color={role === 'admin' ? 'gold' : 'blue'}>{role}</Tag>
         : <Text type="secondary">No role</Text>,
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      width: 90,
+      render: (_, user) => (
+        <Button
+          aria-label={`Delete ${user.username || user.email || 'user'}`}
+          danger
+          icon={<DeleteOutlined />}
+          loading={deletingUserKey === (user.id || user.username || user.email)}
+          onClick={() => deleteUser(user)}
+        />
+      ),
     },
   ];
 

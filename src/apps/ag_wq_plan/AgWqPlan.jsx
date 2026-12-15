@@ -354,6 +354,8 @@ const AgWqPlan = () => {
       selected_questions: _selectedQuestions?.toString() || '',
       selected_practices: _selectedPractices?.toString() || '',
       practice_notes: currentPlan?.report_data?.practice_notes || '',
+      conditions_notes: currentPlan?.report_data?.conditions_notes || '',
+      goal_notes: currentPlan?.report_data?.goal_notes || '',
     };
 
     const record = {
@@ -512,7 +514,6 @@ const AgWqPlan = () => {
             />
           )}
 
-
           <Spin spinning={loadingData} tip="Loading planner data...">
 
             {currentMode === 'my_plans' && currentPlan === null && (
@@ -526,10 +527,6 @@ const AgWqPlan = () => {
                 setLoggingIn={setLoggingIn}
 
                 savePlan={SavePlan}
-
-
-                
-
               />
             )}
 

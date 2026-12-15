@@ -290,7 +290,7 @@ const Report = ({
               </div> 
             )})
         )}
-
+        
         <Divider />
 
         <Title level={4}>Practice Notes</Title>
@@ -302,7 +302,7 @@ const Report = ({
 
         <Paragraph>
           This summary can be shared with landowners, SWCD staff, or ODA Water Quality Staff as a starting
-          point for a conservation plan or compliance follow‑up.
+          point for a conservation plan or agricultural water quality specialist follow‑up.
         </Paragraph>
       </div>
 

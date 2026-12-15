@@ -2,7 +2,7 @@ import { Card, Select, Typography } from 'antd';
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 
-const { Title, Text } = Typography;
+const { Title, Text, Link } = Typography;
 
 import WqMap from './WqMap'
 import WqDataMapPanel from './WqDataMapPanel'
@@ -25,7 +25,7 @@ const Maps = ({ currentPlan }) => {
                     <Card>
                         <Title level={4}>Soils Data</Title>
                         <Text>Access spatial data related to soils in Oregon.
-                             Source: <a href="https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo">SSURGO</a></Text>
+                             Source: <Link href="https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo" target="_blank" rel="noopener noreferrer">SSURGO</Link></Text>
                         <WqDataMapPanel currentPlan={currentPlan} feature_url={TMDL_GEOJSON_URL}></WqDataMapPanel>
                     </Card>
                )
@@ -38,7 +38,7 @@ const Maps = ({ currentPlan }) => {
                     <Card>
                         <Title level={4}>Soil Erosion</Title>
                         <Text>Access spatial data related to soil erosion in Oregon.
-                             Source: <a href="https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo">SSURGO</a></Text>
+                             Source: <Link href="https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo" target="_blank" rel="noopener noreferrer">SSURGO</Link></Text>
                         <SoilErosionMap currentPlan={currentPlan} feature_url={TMDL_GEOJSON_URL}></SoilErosionMap>
                     </Card>
                )
@@ -50,7 +50,7 @@ const Maps = ({ currentPlan }) => {
                 (
                     <Card>
                         <Title level={4}>Agricultural Water Quality Management Areas</Title>
-                        <Text>ODA Agricultural Water Quality Management Areas. Source: <a href="https://www.oregon.gov/oda/programs/NaturalResources/Pages/AWQMA.aspx">ODA AWQMA Mapper</a></Text>
+                        <Text>ODA Agricultural Water Quality Management Areas. Source: <Link href="https://www.oregon.gov/oda/programs/NaturalResources/Pages/AWQMA.aspx" target="_blank" rel="noopener noreferrer">ODA AWQMA Mapper</Link></Text>
                         <WqMap geoJson_url={ODA_AWQMA_WMS_URL}></WqMap>
                     </Card>
                 )
@@ -62,7 +62,7 @@ const Maps = ({ currentPlan }) => {
                 (
                     <Card>
                         <Title level={4}>TMDL Areas</Title>
-                        <Text>Oregon DEQ TMDL areas by parameter. Source: <a href="https://www.oregon.gov/deq/wq/Pages/TMDLs.aspx">DEQ TMDL Mapper</a></Text>
+                        <Text>Oregon DEQ TMDL areas by parameter. Source: <Link href="https://www.oregon.gov/deq/wq/Pages/TMDLs.aspx" target="_blank" rel="noopener noreferrer">DEQ TMDL Mapper</Link></Text>
                         <WqMap feature_url={TMDL_GEOJSON_URL}></WqMap>
                     </Card>
                )
@@ -74,7 +74,7 @@ const Maps = ({ currentPlan }) => {
                 (
                     <Card>
                         <Title level={4}>TMDL Areas</Title>
-                        <Text>Oregon DEQ TMDL areas by parameter. Source: <a href="https://www.oregon.gov/deq/wq/Pages/TMDLs.aspx">DEQ TMDL Mapper</a></Text>
+                        <Text>Oregon DEQ TMDL areas by parameter. Source: <Link href="https://www.oregon.gov/deq/wq/Pages/TMDLs.aspx" target="_blank" rel="noopener noreferrer">DEQ TMDL Mapper</Link></Text>
                         <Test></Test>
                     </Card>
                )

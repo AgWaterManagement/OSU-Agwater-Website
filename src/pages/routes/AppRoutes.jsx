@@ -107,14 +107,11 @@ const AppRoutes = () => (
         <Route path="/pages/calculators" element={<Calculators />} />
         <Route path="/apps/irrigWaterUse" element={<IrrigWaterUse />} />
         <Route path="/apps/oregonCropWaterUse" element={<OregonCropWaterUse />} />
-        <Route path="/apps/vegNutrientPlan" element={<VegNutrientPlan />} />
         <Route path="/apps/irrigationMeasurement" element={<IrrigationMeasurement />} />
 
-        <Route path="/apps/agWqPlan" element={<AgWqPlan />} >
-            <Route path="guides" element={<Guide />} >
-                <Route path=":guide/lat/:latitude/lng/:longitude" element={<Guide />} />
-            </Route>
-        </Route>
+        <Route path="/apps/agWqPlan" element={<AgWqPlan />} />
+        <Route path="/apps/agWqPlan/guides" element={<Guide />} />
+        <Route path="/apps/agWqPlan/guides/:guide/lat/:latitude/lng/:longitude" element={<Guide />} />
 
         <Route path="/apps/agSNA" element={<AgSNA />} />        
         <Route path="/apps/wotus" element={<Wotus />} />

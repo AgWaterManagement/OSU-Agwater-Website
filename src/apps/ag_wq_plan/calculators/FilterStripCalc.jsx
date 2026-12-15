@@ -212,12 +212,12 @@ export default function FilterStripCalc({ apiBase = 'https://agwater.org:5556' }
 		<Space direction="vertical" size="large" style={{ display: 'flex' }}>
 			<div>
 				<Title level={3}>Simple Vegetated Filter Strip Design Calculator</Title>
-				<Paragraph type="secondary">
+				<Paragraph>
 					This tool estimates the filter strip width needed to meet a sediment accumulation design life,
 					or check a proposed width. The calculation is based on USDA-NRCS Agronomy Technical
 					Note No. 2 and reports sediment-related criteria; it does not quantify pollutant removal.
 				</Paragraph>
-                <Paragraph type="secondary">
+                <Paragraph>
                     The processes considered in this calculator are based on the USDA-NRCS 
                     Agronomy Technical Note No. 2, which provides guidance for designing 
                     vegetated filter strips to reduce sediment and pollutant transport 
@@ -238,7 +238,7 @@ export default function FilterStripCalc({ apiBase = 'https://agwater.org:5556' }
                          dissolved pollutant removal as conceptualized in the design tool.</figcaption>
                 </figure>
 
-                <Paragraph type="secondary">
+                <Paragraph>
                     Sediment accumulation is estimated from sediment delivery at the strip's
                     upslope edge, trapping efficiency, and the contributing-area-to-strip-area
                     ratio. If a strip width is supplied, its life span is evaluated; otherwise,
@@ -248,7 +248,7 @@ export default function FilterStripCalc({ apiBase = 'https://agwater.org:5556' }
                     fraction from 0 to 1. It may be calculated from the sediment rate leaving
                     the strip instead.
                 </Paragraph>
-                <Paragraph type="secondary">
+                <Paragraph>
                     The guide also requires at least a 1 percent entering slope, dense
                     vegetation with stems less than 1 inch apart, a leading edge near contour,
                     and no untreated concentrated flow. The guide does not provide a
@@ -256,7 +256,7 @@ export default function FilterStripCalc({ apiBase = 'https://agwater.org:5556' }
                     trapping and applicable design checks only.  Nor does the model consider
                     event-based sediment delivery, which may be significant in some areas. 
                 </Paragraph>
-                <Paragraph type="secondary">
+                <Paragraph>
                     The calculator is intended for preliminary screening and planning of a
                     vegetated filter strip as conceptualized in this design tool. Note that
                     results are preliminary screening estimates, not a certified site design.
