@@ -3,18 +3,18 @@ import { useEffect, useRef } from "react";
 
 import Map from '@arcgis/core/Map';
 import MapView from '@arcgis/core/views/MapView';
-import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer';
-import Graphic from '@arcgis/core/Graphic';
 import FeatureLayer from '@arcgis/core/layers/FeatureLayer';
 import GeoJSONLayer from '@arcgis/core/layers/GeoJSONLayer';
 
 
-const WqMap = ({ feature_url = null, geoJson_url = null, center = [-120.5, 44.0], zoom = 5, height = 400 }) => {
+const WqMap = ({ feature_url = null, geoJson_url = null, center = [-120.5, 44.0], zoom = 5, height = 800 }) => {
     const mapContainer = useRef(null);
     const mapView = useRef(null);
 
     useEffect(() => {
         if (!mapContainer.current) return;
+        let clickHandle;
+        let clickRequestId = 0;
 
         const initializeMap = async () => {
             try {
@@ -30,6 +30,52 @@ const WqMap = ({ feature_url = null, geoJson_url = null, center = [-120.5, 44.0]
                     center: center,
                     zoom: zoom,
                 });
+                mapView.current.popupEnabled = false;
+
+                clickHandle = mapView.current.on('click', async (event) => {
+                    const view = mapView.current;
+                    const requestId = ++clickRequestId;
+                    if (!view || !event.mapPoint) return;
+
+                    try {
+                        view.closePopup();
+                        const hitTestResult = await view.hitTest(event, {
+                            include: map.layers.toArray(),
+                            tolerance: 8,
+                        });
+                        if (requestId !== clickRequestId || mapView.current !== view) return;
+
+                        const featureResult = hitTestResult.results.find(({ graphic }) =>
+                            graphic?.layer
+                            && map.layers.includes(graphic.layer)
+                            && graphic.attributes
+                            && Object.keys(graphic.attributes).length > 0,
+                        );
+
+                        if (!featureResult) return;
+
+                        const graphic = featureResult.graphic;
+                        graphic.popupTemplate = {
+                            title: graphic.layer?.title || 'Feature attributes',
+                            content: [{
+                                type: 'fields',
+                                fieldInfos: Object.keys(graphic.attributes).map((fieldName) => ({
+                                    fieldName,
+                                    label: fieldName,
+                                    visible: true,
+                                })),
+                            }],
+                        };
+                        view.openPopup({
+                            features: [graphic],
+                            location: event.mapPoint,
+                        });
+                    } catch (error) {
+                        if (requestId === clickRequestId && mapView.current === view) {
+                            console.error('Error displaying clicked feature attributes:', error);
+                        }
+                    }
+                });
 
                 // If feature_url is provided, load and display the feature
                 if (geoJson_url) {
@@ -37,6 +83,8 @@ const WqMap = ({ feature_url = null, geoJson_url = null, center = [-120.5, 44.0]
                         const mapLayer = new GeoJSONLayer({
                             url: geoJson_url,
                             title: 'Custom Features',
+                            outFields: ["*"],
+                            //popupEnabled: true
                             renderer: {
                                 type: 'simple',
                                 symbol: {
@@ -63,7 +111,8 @@ const WqMap = ({ feature_url = null, geoJson_url = null, center = [-120.5, 44.0]
                         if (feature_url.includes('FeatureServer')) {
                             // Add the feature layer directly from the URL
                             const featureLayer = new FeatureLayer({
-                                url: feature_url
+                                url: feature_url,
+                                outFields: ['*'],
                             });
 
                             map.add(featureLayer);
@@ -214,9 +263,11 @@ const WqMap = ({ feature_url = null, geoJson_url = null, center = [-120.5, 44.0]
         initializeMap();
 
         return () => {
-            // Cleanup if needed
+            clickRequestId += 1;
+            clickHandle?.remove();
             if (mapView.current) {
                 mapView.current.destroy();
+                mapView.current = null;
             }
         };
     }, [feature_url, geoJson_url, center, zoom]);
@@ -236,4 +287,3 @@ const WqMap = ({ feature_url = null, geoJson_url = null, center = [-120.5, 44.0]
 
 // add export
 export default WqMap;
-

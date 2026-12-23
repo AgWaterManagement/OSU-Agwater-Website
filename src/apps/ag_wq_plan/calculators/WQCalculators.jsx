@@ -2,7 +2,7 @@ import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Card, Button, Select, Space, Row, Col, Typography } from 'antd';
 
-import ModalLocatorMap from './LocatorMap';
+import ModalLocatorMap from '../LocatorMap';
 import GrassedWaterwayCalc from './GrassedWaterwayCalc';
 import FilterStripCalc from './FilterStripCalc';
 import FilterStripEventCalc from './FilterStripEventCalc';

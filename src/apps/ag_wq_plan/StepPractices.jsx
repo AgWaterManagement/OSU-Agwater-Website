@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 
 import PropTypes from 'prop-types';
-import { Alert, Button, Card, Collapse, Divider, Typography, Checkbox, Carousel, Tag, Input, Spin, Grid } from 'antd';
+import { Alert, Button, Card, Collapse, Descriptions, Divider, Typography, Checkbox, Carousel, Tag, Input, InputNumber, Spin, Grid, Space, Modal } from 'antd';
 import ComplianceInfo from './ComplianceInfo';
 import ValidationError from './ValidationError';
 import ChatResponse from '../../components/chat_response/ChatReponse';
@@ -37,6 +37,7 @@ const StepPractices = ({
 }) => {
 
 	const [showSummary, setShowSummary] = useState(false);
+	const [expandedImage, setExpandedImage] = useState(null);
 	const [practiceImages, setPracticeImages] = useState({});
 	const [loadingPracticeImages, setLoadingPracticeImages] = useState({});
 	const practiceImageCache = useRef({});
@@ -63,19 +64,51 @@ const StepPractices = ({
 	const togglePractice = (id) => {
 		setCurrentPlan((previousPlan) => {
 			const selectedPractices = previousPlan?.report_data?.selected_practices || [];
-			const nextSelectedPractices = selectedPractices.includes(id)
-				? selectedPractices.filter((practiceId) => practiceId !== id)
+			const isSelected = selectedPractices.some((practiceId) => String(practiceId) === String(id));
+			const nextSelectedPractices = isSelected
+				? selectedPractices.filter((practiceId) => String(practiceId) !== String(id))
 				: [...selectedPractices, id];
+			const selectedPracticeDetails = {
+				...(previousPlan?.report_data?.selected_practice_details || {}),
+			};
+			if (isSelected) {
+				delete selectedPracticeDetails[id];
+			}
 
 			return {
 				...previousPlan,
 				report_data: {
 					...previousPlan.report_data,
 					selected_practices: nextSelectedPractices,
+					selected_practice_details: selectedPracticeDetails,
+				},
+			};
+		});
+		isDirty.current = true;
+	};
+
+	const updatePracticeDetails = (id, changes) => {
+		isDirty.current = true;
+		setCurrentPlan((previousPlan) => {
+			const currentDetails = previousPlan?.report_data?.selected_practice_details || {};
+			return {
+				...previousPlan,
+				report_data: {
+					...previousPlan.report_data,
+					selected_practice_details: {
+						...currentDetails,
+						[id]: {
+							...(currentDetails[id] || {}),
+							...changes,
+						},
+					},
 				},
 			};
 		});
 	};
+
+	const selectedPracticeDetails = currentPlan?.report_data?.selected_practice_details || {};
+	const selectedPractices = currentPlan?.report_data?.selected_practices || [];
 
 	const fetchPracticeImages = async (practice) => {
 		const shortTitle = practice.short_title || practice.title;
@@ -201,8 +234,6 @@ const StepPractices = ({
 				to include them in your plan.
 			</Paragraph>
 
-
-
 			{currentPlan?.report_data?.selected_practices?.length === 0 && (
 				<Paragraph style={{ marginTop: 16 }}>
 					<ValidationError message="Please select at least one practice to proceed." />
@@ -210,7 +241,7 @@ const StepPractices = ({
 			)}
 
 			<Collapse
-				accordion
+				accordion 
 				onChange={(activeKey) => {
 					const practiceId = Array.isArray(activeKey) ? activeKey[0] : activeKey;
 					const practice = recommendedPractices.find((item) => String(item.id) === String(practiceId));
@@ -242,7 +273,7 @@ const StepPractices = ({
 								</span>
 							}
 						>
-							<Card style={{ width: '100%' }}>
+							<div style={{ width: '100%', marginBottom:0, paddingBottom: 0 }}>
 								<Paragraph>
 									<Text strong>Category:</Text> {displayValue(p.category)}
 								</Paragraph>
@@ -295,7 +326,19 @@ const StepPractices = ({
 														<img
 															src={image.url}
 															alt={image.title || `${displayValue(p.title)} image ${index + 1}`}
-															style={{ width: '100%', height: 400, objectFit: 'contain' }}
+															style={{ width: '100%', cursor: 'zoom-in',
+																verticalAlign: 'initial'
+															 }}
+															role="button"
+															tabIndex={0}
+															aria-label={`View ${image.title || `${displayValue(p.title)} image ${index + 1}`} larger`}
+															onClick={() => setExpandedImage(image)}
+															onKeyDown={(event) => {
+																if (event.key === 'Enter' || event.key === ' ') {
+																	event.preventDefault();
+																	setExpandedImage(image);
+																}
+															}}
 														/>
 														{(image.title || image.description) && (
 															<div style={{ padding: '8px 0', textAlign: 'center' }}>
@@ -312,7 +355,56 @@ const StepPractices = ({
 										<Text type="secondary">No images are associated with this practice.</Text>
 									))}
 								</Spin>
-							</Card>
+							</div>
+
+							{currentPlan?.report_data?.selected_practices?.includes(p.id) && (
+								<>
+									<Descriptions title="Implementation Details" bordered 
+										column={{ xs: 1, sm: 2, }}
+										size="small" style={{ marginBottom: 16 }}>
+								  		<Descriptions.Item label="Planned Extent">
+											<InputNumber
+												min={0}
+												precision={2}
+												style={{ width: '16em' }}
+												aria-label={`Planned extent for ${p.short_title || p.title}`}
+												placeholder="Enter extent amount"
+												value={null}
+												onChange={(quantity) => updatePracticeDetails(p.id, { quantity })}
+											/>
+								  		</Descriptions.Item>
+								  		<Descriptions.Item label="Unit of Measure">
+											<Input value={p.unit_of_measure || ''} 
+												aria-label={`Unit of measure for ${p.short_title || p.title}`}
+												placeholder="Enter unit of measure (e.g. acres, feet, etc.)"
+											/>
+										</Descriptions.Item>
+										{p.implementation_options && p.implementation_options.length > 0 && (
+											<>
+											<Descriptions.Item label="Implementation Options">
+												<Text>Select all that apply:</Text>
+													{p.implementation_options.map((option, index) => (
+													<div key={'cb_imp_opt_' + index}>
+														<Checkbox>{option}</Checkbox>
+													</div>
+													))}
+											</Descriptions.Item>
+											</>
+										)}
+
+										<Descriptions.Item label="Intentions / Notes">
+											<Input.TextArea
+												aria-label={`Intentions and notes for ${p.short_title || p.title}`}
+												placeholder="Describe how this practice may fit into the operation..."
+												rows={3}
+												value={''}
+												onChange={(event) => updatePracticeDetails(p.id, { description: event.target.value })}
+											/>
+										</Descriptions.Item>
+									</Descriptions>
+								</>
+							)}
+
 						</Collapse.Panel>
 					);
 				})}
@@ -349,6 +441,29 @@ const StepPractices = ({
 			>
 				Save Plan Updates
 			</Button>
+			<Modal
+				open={Boolean(expandedImage)}
+				title={expandedImage?.title || 'Practice image'}
+				centered
+				width="100vw"
+				closable
+				onCancel={() => setExpandedImage(null)}
+				style={{ maxWidth: '100vw', top: 0, paddingBottom: 0 }}
+				bodyStyle={{ padding: 0 }}
+				footer={(
+					<Button onClick={() => setExpandedImage(null)}>
+						Close
+					</Button>
+				)}
+			>
+				{expandedImage && (
+					<img
+						src={expandedImage.url}
+						alt={expandedImage.title || 'Expanded practice image'}
+						style={{ display: 'block', width: '100%', maxHeight: '75vh', margin: '0 auto', objectFit: 'contain' }}
+					/>
+				)}
+			</Modal>
 		</>
 	);
 };
@@ -359,6 +474,11 @@ StepPractices.propTypes = {
 		report_data: PropTypes.shape({
 			selected_questions: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
 			selected_practices: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
+			selected_practice_details: PropTypes.objectOf(PropTypes.shape({
+				quantity: PropTypes.number,
+				selected_options: PropTypes.arrayOf(PropTypes.string),
+				description: PropTypes.string,
+			})),
 			practice_notes: PropTypes.string,
 			agwqm_area: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
 		}).isRequired,
@@ -381,6 +501,8 @@ StepPractices.propTypes = {
 			help: PropTypes.arrayOf(PropTypes.string),
 			helps: PropTypes.arrayOf(PropTypes.string),
 			category: PropTypes.string,
+			unit_of_measure: PropTypes.string,
+			implementation_options: PropTypes.arrayOf(PropTypes.string),
 			ecosystem_benefits: PropTypes.string,
 			costs: PropTypes.string,
 			benefits: PropTypes.string,

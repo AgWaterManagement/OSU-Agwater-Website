@@ -69,13 +69,13 @@ const Maps = ({ currentPlan }) => {
 		},
 		{
 			key: '5',
-			label: 'Test Map',
+			label: 'OSU County Extension Offices',
 			children: 
                 (
                     <Card>
-                        <Title level={4}>TMDL Areas</Title>
-                        <Text>Oregon DEQ TMDL areas by parameter. Source: <Link href="https://www.oregon.gov/deq/wq/Pages/TMDLs.aspx" target="_blank" rel="noopener noreferrer">DEQ TMDL Mapper</Link></Text>
-                        <Test></Test>
+                        <Title level={4}>OSU County Extension Offices</Title>
+                        <Text>OSU County Extension Offices in Oregon. Source: <Link href="https://extension.oregonstate.edu/" target="_blank" rel="noopener noreferrer">OSU Extension</Link></Text>
+                        <WqMap geoJson_url={"https://agwater.org:5556/json?path=ag_wqplan|data&file=oregon_osu_extension.geojson&raw=true"}></WqMap>
                     </Card>
                )
 		},

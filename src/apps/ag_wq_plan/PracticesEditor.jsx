@@ -83,6 +83,11 @@ const PracticesEditor = ({ apiBase }) => {
     form.setFieldsValue({
       ...practice,
       //tags: practice.tags || [],
+      implementation_options: Array.isArray(practice.implementation_options)
+        ? practice.implementation_options
+        : typeof practice.implementation_options === 'string'
+          ? practice.implementation_options.split(',').map((option) => option.trim()).filter(Boolean)
+          : [],
       tmdls: practice.tmdls || [],
       links: practice.links || [],
     });
@@ -104,6 +109,8 @@ const PracticesEditor = ({ apiBase }) => {
           id: values.id || `P${Date.now()}`,
           title: values.title,
           category: values.category,
+          unit_of_measure: values.unit_of_measure || '',
+          implementation_options: values.implementation_options || [],
           //helps: values.helps || [],
           concerns_addressed: values.concerns_addressed || [],
           ecosystemBenefits: values.ecosystemBenefits,
@@ -324,6 +331,26 @@ const PracticesEditor = ({ apiBase }) => {
                   </Select.Option>
                 ))}
               </Select>
+            </Form.Item>
+
+            <Form.Item
+              name="unit_of_measure"
+              label="Unit of Measure"
+              tooltip="Measurement unit for the planned extent, such as acres."
+            >
+              <Input placeholder="e.g., Acres" />
+            </Form.Item>
+
+            <Form.Item
+              name="implementation_options"
+              label="Implementation Options"
+              tooltip="Options landowners or professionals can select for this practice."
+            >
+              <Select
+                mode="tags"
+                placeholder="Add options, e.g., Site Prep, Planting, Maintenance"
+                tokenSeparators={[',']}
+              />
             </Form.Item>
 
             <Form.Item

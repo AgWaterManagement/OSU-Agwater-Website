@@ -47,7 +47,6 @@
     padding-top: 0;
     padding-bottom: 0;
     text-align: left;
-    /*background-color: white;*/
     border-radius: 5px;
 }
 
@@ -72,8 +71,8 @@ HOP BINE  HEX: #AA9D2E
 .content-container {
   font-family: 'OSU-text';
   width: 100%;
-  background-color: black;
-  color: white;
+  /*background-color: black;
+  color: white;*/
   padding: 0.5em;
   max-width:1600px;
   margin: 0 auto;
@@ -89,7 +88,7 @@ HOP BINE  HEX: #AA9D2E
 .content-container-header {
   font-family: 'OSU-text';
   width: 100%;
-  color:white;
+  /*color:white;*/
   font-size: xx-large;
   margin: 0;
   padding-top: 1.0em;

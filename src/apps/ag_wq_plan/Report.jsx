@@ -248,15 +248,18 @@ const Report = ({
 
         <Divider />
 
-        {/* Recommended practices section with full details */}
-        <Title level={4}>Recommended Practices</Title>
+        {/* Selected practices section with full details */}
+        <Title level={4}>Selected Practices</Title>
 
         {currentPlan.report_data.selected_practices?.length === 0 ? (
           <Paragraph>No practices selected yet. Go back to choose practices to include.</Paragraph>
         ) : (
           currentPlan.report_data.selected_practices.map((index) => {
-            const p = practicesData?.find((practice) => practice.id === index);
+            const p = practicesData?.find((practice) => String(practice.id) === String(index));
             if (!p) return null;
+            const practiceDetails = currentPlan.report_data.selected_practice_details?.[p.id]
+              || currentPlan.report_data.selected_practice_details?.[String(p.id)]
+              || {};
             return (
               <div key={p.id} style={{ marginBottom: 16 }}>
                 <Divider />
@@ -277,6 +280,20 @@ const Report = ({
                 <Paragraph>
                 <Text strong>Benefits:</Text><span key={'notes_' + p.id}>{p.benefits}</span>
                 </Paragraph>
+                {(practiceDetails.quantity != null || practiceDetails.selected_options?.length > 0 || practiceDetails.description) && (
+                  <Paragraph>
+                    <Text strong>Planned implementation:</Text>
+                    {practiceDetails.quantity != null && (
+                      <> {practiceDetails.quantity} {p.unit_of_measure || ''}</>
+                    )}
+                    {practiceDetails.selected_options?.length > 0 && (
+                      <>; Options: {practiceDetails.selected_options.join(', ')}</>
+                    )}
+                    {practiceDetails.description && (
+                      <div style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{practiceDetails.description}</div>
+                    )}
+                  </Paragraph>
+                )}
                 <Paragraph>
                   <Text strong>References: </Text>
                   {p.links.map((l, index) => (
@@ -356,6 +373,11 @@ Report.propTypes = {
       selected_questions: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
       selected_goals: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
       practice_notes: PropTypes.string,
+      selected_practice_details: PropTypes.objectOf(PropTypes.shape({
+        quantity: PropTypes.number,
+        selected_options: PropTypes.arrayOf(PropTypes.string),
+        description: PropTypes.string,
+      })),
       selected_practices: PropTypes.arrayOf(PropTypes.oneOfType([
         PropTypes.string,
         PropTypes.number,

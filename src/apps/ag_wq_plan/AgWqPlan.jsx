@@ -314,11 +314,15 @@ const AgWqPlan = () => {
 
   // Handle saving the report (e.g., to a server or local storage)
   const SavePlan = async () => {
-    if (currentPlan === null || userName === null || userName === undefined || userName === 'Guest') {
-      message.error('Cannot save plan: User is not logged in.');
+    if (currentPlan === null) {
+      message.error('Cannot save plan: Plan is not yet defined.');
       return false;
     }
 
+    if (userName === null || userName === undefined || userName === 'Guest' || userName === 'guest') {
+      message.error('Cannot save plan: User is not logged in.');
+      return false;
+    }
     // Implement saving logic here (e.g., send data to server or save to local storage)
     console.log('Saving report...');
     const now = () => new Date().toISOString(); // Helper function to get current timestamp in ISO format
@@ -353,6 +357,7 @@ const AgWqPlan = () => {
       selected_concerns: _selectedConcerns?.toString() || '',
       selected_questions: _selectedQuestions?.toString() || '',
       selected_practices: _selectedPractices?.toString() || '',
+      selected_practice_details: JSON.stringify(currentPlan?.report_data?.selected_practice_details || {}),
       practice_notes: currentPlan?.report_data?.practice_notes || '',
       conditions_notes: currentPlan?.report_data?.conditions_notes || '',
       goal_notes: currentPlan?.report_data?.goal_notes || '',

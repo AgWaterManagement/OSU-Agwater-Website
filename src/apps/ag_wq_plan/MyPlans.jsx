@@ -77,6 +77,13 @@ const MyPlans = ({
                         if (plan.report_data.selected_practices) {
                             plan.report_data.selected_practices = plan.report_data.selected_practices.split(",").map((p) => parseInt(p.trim()));
                         }
+                        if (typeof plan.report_data.selected_practice_details === 'string') {
+                            try {
+                                plan.report_data.selected_practice_details = JSON.parse(plan.report_data.selected_practice_details);
+                            } catch (parseError) {
+                                throw new Error(`Unable to load saved practice details: ${parseError.message}`);
+                            }
+                        }
                     }
                 });
 
@@ -127,6 +134,7 @@ const MyPlans = ({
                 selected_concerns: [],
                 selected_questions: [],
                 selected_practices: [],
+                selected_practice_details: {},
                 practice_notes: "",
             },
         });

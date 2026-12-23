@@ -638,6 +638,7 @@ const StepWhoWhere = ({
       // Log click coordinates
       console.log('map click lat,long:', latitude, longitude);
       queryLayer(awqmaLayer.current, latitude, longitude);   // query spatail data and update UIlocation states
+      mapViewRef.current.goTo({ center: [longitude, latitude], zoom: 11 });
 
       console.log('Setting marker at clicked location');
       //setMarkerPosition([latitude, longitude]);
@@ -895,7 +896,7 @@ const StepWhoWhere = ({
 
               <Row>
                 <Col style={{ width: '12em' }}>
-                  <Text>Site Name: </Text>
+                  <Text>Site Name: <span style={{ color: 'red' }}>*</span></Text>
                 </Col>
                 <Col>
                   <Input
@@ -960,7 +961,7 @@ const StepWhoWhere = ({
               {!currentPlan?.latitude && !currentPlan?.longitude && (<><br /><ValidationError message="Below, specify the location of the site." /></>)}
 
               <div style={{ fontSize: '0.9rem', fontStyle: 'italic', marginBottom: 8 }}>
-                Click on the map to set the location of your operation, or search for an address or place using the search box in the top right corner of the map.
+                Click on the map to set the location of your operation, or search for an address or place using the search box in the top right corner of the map.<span style={{color: 'red'}}>*</span>
               </div>
               <div style={{ width: '100%', maxWidth: '800px', height: 500, marginBottom: 12, position: 'relative' }}>
                 <div ref={mapContainerRef} style={{ height: '100%', width: '100%' }} />

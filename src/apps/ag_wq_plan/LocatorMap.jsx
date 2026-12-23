@@ -132,7 +132,9 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 	return (
 		<>
 			<div style={{ position: 'relative', width: '100%', height: 400, minHeight: 400 }}>
+
 				<div ref={mapDiv} style={{ width: '100%', height: '100%' }} />
+				
 				<arcgis-expand
 					ref={basemapExpandRef}
 					label="Basemap gallery"
@@ -182,7 +184,7 @@ const ModalLocatorMap = ({ isOpen, setIsOpen, handleLocationUpdate }) => {
 	return (
 		<>
 			<Modal
-				title="Select Location"
+				title="Select LocateLocation"
 		        closable={{ 'aria-label': 'Custom Close Button' }}
         		open={isOpen}
     		    onOk={handleOk}
