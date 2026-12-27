@@ -1,6 +1,6 @@
 import {  useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input, Modal, Typography} from 'antd';
+import { Modal, Typography} from 'antd';
 //const { Search } = Input;
 const { Text } = Typography;
 
@@ -9,11 +9,11 @@ import MapView from "@arcgis/core/views/MapView.js";
 import "@arcgis/core/assets/esri/themes/light/main.css";
 import '@arcgis/map-components/components/arcgis-basemap-gallery';
 import '@arcgis/map-components/components/arcgis-expand';
+import '@arcgis/map-components/components/arcgis-locate';
+import '@arcgis/map-components/components/arcgis-search';
 import Graphic from "@arcgis/core/Graphic.js";
 //import * as locator from "@arcgis/core/rest/locator.js";
 
-import ArcGISSearch from "@arcgis/core/widgets/Search.js";
-import Locate from "@arcgis/core/widgets/Locate.js";
 import Zoom from "@arcgis/core/widgets/Zoom.js";
 
 //const API_BASE = 'https://agwater.org:5556';
@@ -23,6 +23,8 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 	const mapDiv = useRef(null);
 	const basemapGalleryRef = useRef(null);
 	const basemapExpandRef = useRef(null);
+	const locateRef = useRef(null);
+	const searchRef = useRef(null);
 	const [latLong, setLatLong] = useState(null);
 
 	useEffect(() => {
@@ -72,25 +74,34 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 			setSelectedLocation(point);
 		});
 
-		// Search widget (addresses and places)
-		const search = new ArcGISSearch({
-			view: view,
-			placeholder: "Search address or place...",
-			includeDefaultSources: true
-		});
-		const searchHandle = search.on('select-result', (event) => {
-			const geometry = event.result?.feature?.geometry;
+		// Search component (addresses and places).
+		const search = searchRef.current;
+		const handleSearchResult = (event) => {
+			const geometry = event.detail?.result?.feature?.geometry;
 			const point = geometry?.latitude != null && geometry?.longitude != null
 				? geometry
 				: geometry?.extent?.center;
 			if (point) setSelectedLocation(point);
-		});
+		};
+		search?.addEventListener('arcgisSelectResult', handleSearchResult);
+		if (search) {
+			search.view = view;
+			search.allPlaceholder = 'Search address or place...';
+		}
 
-		// Locate the user's current device location.
-		const locate = new Locate({ view });
-		const locateHandle = locate.on('locate', (event) => {
-			setSelectedLocation(event.position);
-		});
+		// Use the Locate web component; the legacy Locate widget is deprecated.
+		const locate = locateRef.current;
+		const handleLocateSuccess = (event) => {
+			const position = event.detail?.position;
+			if (position) {
+				setSelectedLocation({
+					latitude: position.coords.latitude,
+					longitude: position.coords.longitude,
+				});
+			}
+		};
+		locate?.addEventListener('arcgisSuccess', handleLocateSuccess);
+		if (locate) locate.view = view;
 
 		// Zoom controls
 		const zoom = new Zoom({
@@ -98,14 +109,18 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 		});
 
 		// Add widgets to map
-		view.ui.add(search, {
-			position: "top-left",
-			index: 0
-		});
+		if (search) {
+			view.ui.add(search, {
+				position: "top-left",
+				index: 0
+			});
+		}
 
-		view.ui.add(locate, {
-			position: "bottom-left"
-		});
+		if (locate) {
+			view.ui.add(locate, {
+				position: "bottom-left"
+			});
+		}
 
 		view.ui.add(zoom, {
 			position: "bottom-right"
@@ -114,15 +129,15 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 		// Cleanup
 		return () => {
 			clickHandle.remove();
-			searchHandle.remove();
-			locateHandle.remove();
+			search?.removeEventListener('arcgisSelectResult', handleSearchResult);
+			locate?.removeEventListener('arcgisSuccess', handleLocateSuccess);
 			basemapGallery.view = null;
 			basemapExpand.view = null;
-			view.ui.remove(search);
-			view.ui.remove(locate);
+			if (locate) locate.view = null;
+			if (search) search.view = null;
+			if (search) view.ui.remove(search);
+			if (locate) view.ui.remove(locate);
 			view.ui.remove(zoom);
-			search.destroy();
-			locate.destroy();
 			zoom.destroy();
 			view.destroy();
 		};
@@ -134,6 +149,8 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 			<div style={{ position: 'relative', width: '100%', height: 400, minHeight: 400 }}>
 
 				<div ref={mapDiv} style={{ width: '100%', height: '100%' }} />
+				<arcgis-locate ref={locateRef} />
+				<arcgis-search ref={searchRef} />
 				
 				<arcgis-expand
 					ref={basemapExpandRef}
@@ -165,7 +182,7 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 };
 
 LocatorMap.propTypes = {
-	updateLocation: PropTypes.func.isRequired,
+	handleLocationUpdate: PropTypes.func.isRequired,
 };
 
 
@@ -203,6 +220,12 @@ const ModalLocatorMap = ({ isOpen, setIsOpen, handleLocationUpdate }) => {
 			</Modal>
 		</>
 	);
+};
+
+ModalLocatorMap.propTypes = {
+	isOpen: PropTypes.bool.isRequired,
+	setIsOpen: PropTypes.func.isRequired,
+	handleLocationUpdate: PropTypes.func.isRequired,
 };
 
 export default ModalLocatorMap;

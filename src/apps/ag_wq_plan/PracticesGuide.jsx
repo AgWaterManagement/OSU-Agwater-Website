@@ -1,10 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Row, Col, Card, Collapse, Carousel, Empty, Input, Select, Space, Tag, Typography, Divider, Spin } from 'antd';
+import { Row, Col, Card, Collapse, Carousel, Empty, Grid, Input, Select, Space, Tag, Typography, Divider, Spin } from 'antd';
 import { secrets } from '../../secrets.js';
+
+import Practice from './Practice.jsx';
 
 const { Search } = Input;
 const { Paragraph, Text, Title } = Typography;
+
+
 
 const normalizeText = (value) => String(value ?? '').toLowerCase();
 
@@ -118,6 +122,7 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
 		}
 	};
 
+	/*
 	const renderPracticeBody = (practice) => {
 		const concerns_addressed = Array.isArray(practice?.concerns_addressed) ? practice.concerns_addressed : [];
 		const links = Array.isArray(practice?.links) ? practice.links : [];
@@ -125,6 +130,9 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
 		const tmdls = Array.isArray(practice?.tmdls) ? practice.tmdls : [];
 		const shortTitle = practice?.short_title || practice?.title;
 		const images = practiceImages[shortTitle] || [];
+		const screens = Grid.useBreakpoint();
+		const slidesToShow = screens.lg ? 4 : screens.md ? 2 : 1;
+		
 
 		return (
 			<Card size="small" style={{ marginTop: 8 }}>
@@ -137,7 +145,7 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
 						<Text strong>Concerns Addressed:</Text>{' '}
 						<Space wrap>
 							{concerns_addressed.map((item) => (
-								<Tag color="green"  key={item}>{item}</Tag>
+								<Tag color="green" key={item}>{item}</Tag>
 							))}
 						</Space>
 					</Paragraph>
@@ -165,35 +173,88 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
 					</Paragraph>
 				)}
 
-                <br/>
-                <Row>
-                    <Col sm={12} md={6} style={{ padding: 8 }}>
-                        <div> <Title level={5}>How it helps</Title> </div>
-                        <div>{getPracticeDescription(practice, 'ecosystemBenefits', 'ecosystem_benefits') || 'No description available.'}</div>
-                    </Col>
+				<br />
+				<Row>
+					<Col sm={12} md={6} style={{ padding: 8 }}>
+						<div> <Title level={5}>How it helps</Title> </div>
+						<div>{getPracticeDescription(practice, 'ecosystemBenefits', 'ecosystem_benefits') || 'No description available.'}</div>
+					</Col>
 
-                    <Col sm={12} md={6} style={{ padding: 8 }}>
-    	    			<div><Title level={5}>Costs</Title></div>
-                        <div> {practice?.costs || 'No cost details available.'}</div>
-	                </Col>
- 
-                    <Col sm={12} md={6} style={{ padding: 8 }}>
-        				<div><Title level={5}>Benefits</Title></div>
-                        <div> {practice?.benefits || 'No benefit details available.'}</div>
-	                </Col>
+					<Col sm={12} md={6} style={{ padding: 8 }}>
+						<div><Title level={5}>Costs</Title></div>
+						<div> {practice?.costs || 'No cost details available.'}</div>
+					</Col>
 
-                    <Col sm={12} md={6} style={{ padding: 8 }}>
-    					<div><Title level={5    }>Compliance notes</Title></div>
-    					<div> {practice?.complianceNotes ?? practice?.compliance_notes}</div>
-	                </Col>
-                </Row>
+					<Col sm={12} md={6} style={{ padding: 8 }}>
+						<div><Title level={5}>Benefits</Title></div>
+						<div> {practice?.benefits || 'No benefit details available.'}</div>
+					</Col>
+
+					<Col sm={12} md={6} style={{ padding: 8 }}>
+						<div><Title level={5}>Compliance notes</Title></div>
+						<div> {practice?.complianceNotes ?? practice?.compliance_notes}</div>
+					</Col>
+				</Row>
 
 				<Divider />
 				<Title level={5}>Images</Title>
 				<div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
-				<Spin spinning={Boolean(loadingPracticeImages[shortTitle])}>
-					{images.length > 0 ? (
-						<Carousel
+					<Spin spinning={Boolean(loadingPracticeImages[shortTitle])}>
+						{images.length > 0 ? (
+							<>
+								<Text strong>Images:</Text>
+								<Carousel
+									key={`${shortTitle}-${slidesToShow}-${images.map((image) => image.id || image.filename).join('-')}`}
+									arrows={images.length > slidesToShow}
+									dots={images.length > slidesToShow}
+									slidesToShow={Math.min(slidesToShow, images.length)}
+									slidesToScroll={1}
+									infinite={true}
+									dotPosition="bottom"
+									style={{ width: '100%', minHeight: 440 }}
+								>
+									{images.map((image, index) => (
+										<div key={image.id || image.filename} >
+											<div key={index} style={{ margin: '0.25em' }}>
+												<img
+													src={image.url}
+													alt={image.title || `${displayValue(p.title)} image ${index + 1}`}
+													style={{
+														width: '100%', cursor: 'zoom-in',
+														verticalAlign: 'initial'
+													}}
+													role="button"
+													tabIndex={0}
+													aria-label={`View ${image.title || `${displayValue(p.title)} image ${index + 1}`} larger`}
+													onClick={() => setExpandedImage(image)}
+													onKeyDown={(event) => {
+														if (event.key === 'Enter' || event.key === ' ') {
+															event.preventDefault();
+															setExpandedImage(image);
+														}
+													}}
+												/>
+												{(image.title || image.description) && (
+													<div style={{ padding: '8px 0', textAlign: 'center' }}>
+														<Text strong>{image.title}</Text>
+														{image.description && <Paragraph style={{ marginBottom: 0 }}>{image.description}</Paragraph>}
+													</div>
+												)}
+											</div>
+										</div>
+									))}
+								</Carousel>
+							</>
+						) : (!loadingPracticeImages[shortTitle] && (
+							<Text type="secondary">No images are associated with this practice.</Text>
+						))}
+					</Spin>
+				</div>
+
+
+				{/*				<Spin spinning={Boolean(loadingPracticeImages[shortTitle])}>
+				{images.length > 0 ? (
+					<Carousel
 							key={`${shortTitle}-${images.map((image) => image.id || image.filename).join('-')}`}
 							arrows={images.length > 1}
 							dots={images.length > 1}
@@ -223,52 +284,57 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
 						</Carousel>
 					) : (!loadingPracticeImages[shortTitle] && (
 						<Text type="secondary">No images are available for this practice.</Text>
-					))}
+					)
+					)}
 				</Spin>
-				</div>
+					  
 
-				{links.length > 0 && (
-					<Paragraph style={{ marginBottom: 0 }}>
-                        <Divider />
-						<Text strong>References:</Text>
-						<ul style={{ marginTop: 8, marginBottom: 0, paddingLeft: 18 }}>
-							{links.map((link) => (
-								<li key={link.url}>
-									<a href={link.url} target="_blank" rel="noreferrer">
-										{link.label || link.url}
-									</a>
-								</li>
-							))}
-						</ul>
-					</Paragraph>
-				)}
-			</Card>
-		);
+				{
+			links.length > 0 && (
+				<Paragraph style={{ marginBottom: 0 }}>
+					<Divider />
+					<Text strong>References:</Text>
+					<ul style={{ marginTop: 8, marginBottom: 0, paddingLeft: 18 }}>
+						{links.map((link) => (
+							<li key={link.url}>
+								<a href={link.url} target="_blank" rel="noreferrer">
+									{link.label || link.url}
+								</a>
+							</li>
+						))}
+					</ul>
+				</Paragraph>
+			)
+		}
+			</Card >
+		); 
 	};
 
-	return (
-		<div style={{ width: '100%' }}>
-			<Space direction="vertical" size="middle" style={{ width: '100%' }}>
-				<div>
-					<Typography.Title level={3} style={{ marginBottom: 8 }}>
-						{title}
-					</Typography.Title>
-					<Paragraph style={{ marginBottom: 0 }}>
-						{description || 'Search and filter agricultural water quality practices to find the right fit for a plan or recommendation.'}
-					</Paragraph>
-				</div>
+	*/
 
-				<Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
-					<Search
-						allowClear
-						placeholder="Search practices, tags, benefits, or TMDLs"
-						value={searchText}
-						onChange={(event) => setSearchText(event.target.value)}
-						onSearch={(value) => setSearchText(value)}
-						style={{ width: 'min(32rem, 100%)' }}
-					/>
+return (
+	<div style={{ width: '100%' }}>
+		<Space direction="vertical" size="middle" style={{ width: '100%' }}>
+			<div>
+				<Typography.Title level={3} style={{ marginBottom: 8 }}>
+					{title}
+				</Typography.Title>
+				<Paragraph style={{ marginBottom: 0 }}>
+					{description || 'Search and filter agricultural water quality practices to find the right fit for a plan or recommendation.'}
+				</Paragraph>
+			</div>
 
-					<span>Context Category:&nbsp;
+			<Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
+				<Search
+					allowClear
+					placeholder="Search practices, tags, benefits, or TMDLs"
+					value={searchText}
+					onChange={(event) => setSearchText(event.target.value)}
+					onSearch={(value) => setSearchText(value)}
+					style={{ width: 'min(32rem, 100%)' }}
+				/>
+
+				<span>Context Category:&nbsp;
 					<Select
 						value={selectedCategory}
 						onChange={setSelectedCategory}
@@ -278,42 +344,50 @@ const PracticesGuide = ({ practicesData, title = 'Practices Guide', description 
 							...categoryOptions.map((category) => ({ label: category, value: category })),
 						]}
 					/></span>
-				</Space>
-
-				<Paragraph style={{ marginBottom: 0 }}>
-					<Text strong>{filteredPractices.length}</Text> practice{filteredPractices.length === 1 ? '' : 's'} match your search.
-				</Paragraph>
-
-				{filteredPractices.length === 0 ? (
-					<Empty description="No practices match your search." />
-				) : (
-					<Collapse
-						accordion={false}
-						onChange={(activeKeys) => {
-							const keys = Array.isArray(activeKeys) ? activeKeys : [activeKeys];
-							keys.forEach((practiceId) => {
-								const practice = filteredPractices.find((item) => String(item.id) === String(practiceId));
-								if (practice) fetchPracticeImages(practice);
-							});
-						}}
-						items={filteredPractices.map((practice) => ({
-							key: practice.id,
-							label: (
-								<span>
-									<Text style={{ fontWeight: 'bold' }}>{practice.short_title}: </Text>
-									<Text>{practice.title} </Text>
-									{practice.category ? (
-										<Tag style={{ marginLeft: 12 }}>{practice.category}</Tag>
-									) : null}
-								</span>
-							),
-							children: renderPracticeBody(practice),
-						}))}
-					/>
-				)}
 			</Space>
-		</div>
-	);
+
+			<Paragraph style={{ marginBottom: 0 }}>
+				<Text strong>{filteredPractices.length}</Text> practice{filteredPractices.length === 1 ? '' : 's'} match your search.
+			</Paragraph>
+
+			{filteredPractices.length === 0 ? (
+				<Empty description="No practices match your search." />
+			) : (
+				<Collapse
+					accordion={false}
+					onChange={(activeKeys) => {
+						const keys = Array.isArray(activeKeys) ? activeKeys : [activeKeys];
+						keys.forEach((practiceId) => {
+							const practice = filteredPractices.find((item) => String(item.id) === String(practiceId));
+							if (practice) fetchPracticeImages(practice);
+						});
+					}}
+					items={filteredPractices.map((practice) => ({
+						key: practice.id,
+						label: (
+							<span>
+								<Text style={{ fontWeight: 'bold' }}>{practice.short_title}: </Text>
+								<Text>{practice.title} </Text>
+								{practice.category ? (
+									<Tag style={{ marginLeft: 12 }}>{practice.category}</Tag>
+								) : null}
+							</span>
+						),
+						children: (<Practice practice={practice}
+							selected={-1}
+							userRole={null}
+							images={practiceImages[practice.short_title || practice.title] || []}
+							loadingImages={Boolean(loadingPracticeImages[practice.short_title || practice.title])}
+							onExpandImage={() => fetchPracticeImages(practice)}	
+							updatePracticeDetails={() => {}}						
+							
+							/>),
+					}))}
+				/>
+			)}
+		</Space>
+	</div>
+);
 };
 
 PracticesGuide.propTypes = {

@@ -365,11 +365,12 @@ export const lightTheme ={
     "colorBgSpotlight": "rgba(38, 38, 38, 0.85)",
     "colorBgMask": "rgba(38, 38, 38, 0.45)",
     "colorBorder": "rgba(38, 38, 38, 0.65)",
-    "colorBorderSecondary": "#F0F0F0",
+    "colorBorderSecondary": "#A7ACA2",
     "borderRadius": 4,
     "borderRadiusXS": 2,
     "borderRadiusSM": 3,
     "borderRadiusLG": 6,
+    "headerBg": "#C6DAE7",
     "padding": 16,
     "paddingSM": 12,
     "paddingLG": 24,
@@ -378,5 +379,10 @@ export const lightTheme ={
     "marginLG": 24,
     "boxShadow": "0 2px 6px 0 rgba(0, 0, 0, 0.06)",
     "boxShadowSecondary": "0 4px 12px 0 rgba(0, 0, 0, 0.1)"
-  }
+  },
+    components: {
+        Card: {
+            headerBg: '#C6DAE7',
+        }
+    }
 }

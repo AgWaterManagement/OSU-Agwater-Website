@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import PropTypes from 'prop-types';
 
 
 import Map from '@arcgis/core/Map';
@@ -7,7 +8,7 @@ import FeatureLayer from '@arcgis/core/layers/FeatureLayer';
 import GeoJSONLayer from '@arcgis/core/layers/GeoJSONLayer';
 
 
-const WqMap = ({ feature_url = null, geoJson_url = null, center = [-120.5, 44.0], zoom = 5, height = 800 }) => {
+const WqMap = ({ feature_url = null, geoJson_url = null, center = [-120.5, 44.0], zoom = 6, height = 800 }) => {
     const mapContainer = useRef(null);
     const mapView = useRef(null);
 
@@ -285,5 +286,12 @@ const WqMap = ({ feature_url = null, geoJson_url = null, center = [-120.5, 44.0]
     );
 };
 
-// add export
+WqMap.propTypes = {
+    feature_url: PropTypes.string,
+    geoJson_url: PropTypes.string,
+    center: PropTypes.arrayOf(PropTypes.number),
+    zoom: PropTypes.number,
+    height: PropTypes.number,
+};
+
 export default WqMap;

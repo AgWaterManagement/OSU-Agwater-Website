@@ -1,6 +1,6 @@
-import { isValidElement, useCallback, useState, useEffect, useRef } from 'react';
+import { isValidElement, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Alert, Button, Card, Collapse, Col, Image, Input, List, Row, Space, Spin, Typography, Table, } from 'antd';
+import { Alert, Button, Card, Collapse, Col, Image, Input, List, Row, Space, Typography, Table, } from 'antd';
 //import * as locator from '@arcgis/core/rest/locator';
 import {
 	CartesianGrid,
@@ -119,52 +119,6 @@ PrecipEventsData.propTypes = {
 	precipEventsData: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
 };
 
-const DesignTools = ({ soilData, isLoading, mapOpen, setMapOpen, handleLocationUpdate, error, localAddress }) => {
-	return (
-		{/*}
-		<OregonMapPanel
-			cardTitle="Design Tools for Vegetative Filter Strips"
-			cardDescription={localAddress ?
-				`The selected location is: ${localAddress}` :
-				"Use the map to select a location in Oregon. The selected location will be used to determine local data input into the design tools"
-			}
-			cardContent={(
-				<Collapse
-					accordion
-					defaultActiveKey={['filter_strip_design']}
-					items={[
-						{
-							key: 'filter_strip',
-							label: 'Simple Filter Strip Designer',
-							children: <FilterStripCalc soilData={soilData} />,
-						},
-						{
-							key: 'filter_strip_events',
-							label: 'Advanced Filter Strip Designer',
-							children: <FilterStripEventCalc soilData={soilData} />,
-						},
-					]}
-				/>
-			)}
-			data={soilData}
-			isLoading={isLoading}
-			mapOpen={mapOpen}
-			setMapOpen={setMapOpen}
-			handleLocationUpdate={handleLocationUpdate}
-			error={error}
-		/> */}
-	);
-}
-
-DesignTools.propTypes = {
-	soilData: PropTypes.object,
-	isLoading: PropTypes.bool.isRequired,
-	mapOpen: PropTypes.bool.isRequired,
-	setMapOpen: PropTypes.func.isRequired,
-	handleLocationUpdate: PropTypes.func.isRequired,
-	error: PropTypes.string,
-	localAddress: PropTypes.string,
-};
 
 const getSearchableText = (value) => {
 	if (value == null || typeof value === 'boolean' || typeof value === 'function') {
@@ -187,7 +141,6 @@ const getSearchableText = (value) => {
 	}
 	return '';
 };
-
 
 
 const LocatorText = ({ localAddress, setMapOpen }) => {
@@ -215,12 +168,17 @@ const LocatorText = ({ localAddress, setMapOpen }) => {
 	);
 };
 
-const VegFilterStrips = ({ latitude, longitude, localAddress, soilData, precipEventsData, handleLocationUpdate }) => {
+LocatorText.propTypes = {
+	localAddress: PropTypes.string,
+	setMapOpen: PropTypes.func.isRequired,
+};
+
+const VegFilterStrips = ({ localAddress, soilData, precipEventsData, handleLocationUpdate }) => {
 	const [searchText, setSearchText] = useState('');
 	const [activeKeys, setActiveKeys] = useState([]); //sections.map(({ key }) => key));
 	//const addressText = typeof localAddress === 'string' ? localAddress : null;
 
-	const [mapOpen, setMapOpen] = useState(true);
+	const [mapOpen, setMapOpen] = useState(false);
 
 	const sections = [
 		{
@@ -571,7 +529,6 @@ const VegFilterStrips = ({ latitude, longitude, localAddress, soilData, precipEv
 
 					<Collapse
 						accordion
-						defaultActiveKey={['ssurgo']}
 						items={[
 							{
 								key: 'ssurgo',
@@ -593,7 +550,7 @@ const VegFilterStrips = ({ latitude, longitude, localAddress, soilData, precipEv
 			searchText: 'data design site sediment organic materials total suspended solids TSS phosphorus nitrogen runoff infiltration dissolved contaminants retention width 70% 80%',
 			content: (
 				<>
-					<Title level={3}>Local Data</Title>
+					<Title level={3}>Design Tools</Title>
 
 					<LocatorText localAddress={localAddress} setMapOpen={setMapOpen} />
 
@@ -844,7 +801,9 @@ VegFilterStrips.propTypes = {
 	latitude: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
 	longitude: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
 	localAddress: PropTypes.string,
-	setLocalAddress: PropTypes.func,
+	soilData: PropTypes.object,
+	precipEventsData: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
+	handleLocationUpdate: PropTypes.func.isRequired,
 };
 
 export default VegFilterStrips;

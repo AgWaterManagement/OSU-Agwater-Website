@@ -112,6 +112,7 @@ const AppRoutes = () => (
         <Route path="/apps/agWqPlan" element={<AgWqPlan />} />
         <Route path="/apps/agWqPlan/guides" element={<Guide />} />
         <Route path="/apps/agWqPlan/guides/:guide/lat/:latitude/lng/:longitude" element={<Guide />} />
+        <Route path="/apps/agWqPlan/guides/:guide" element={<Guide />} />
 
         <Route path="/apps/agSNA" element={<AgSNA />} />        
         <Route path="/apps/wotus" element={<Wotus />} />

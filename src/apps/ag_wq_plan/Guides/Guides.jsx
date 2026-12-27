@@ -8,8 +8,6 @@ import * as locator from '@arcgis/core/rest/locator';
 const API_BASE = 'https://agwater.org:5556';
 
 const VegFilterStrips = lazy(() => import('./VegFilterStrips'));
-//import VegFilterStrips from './VegFilterStrips';
-import Title from 'antd/es/skeleton/Title';
 
 const decodeParam = (value) => {
     if (!value) return value;
