@@ -13,7 +13,6 @@ import Dashboards from '../../apps/dashboards/Dashboards';
 import IrrigWaterUse from '../../apps/irrig_water_use/IrrigWaterUse';
 import OregonCropWaterUse from '../../apps/oregon_crop_water_use/CropWaterUse';
 import AgSNA from '../../apps/ag_sna/AgSNA';
-import VegNutrientPlan from '../../apps/veg_nutrient_plan/VegNutrientPlan';
 import Wotus from '../../apps/wotus/Wotus';
 import Drought from '../../apps/drought/Drought';
 import DroughtIndexViewer from '../../apps/drought/DroughtIndexViewer';

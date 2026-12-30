@@ -1,6 +1,6 @@
 import { useMemo, useEffect, useState, useRef, useCallback } from 'react';
 
-import {Menu, Layout, Card, message, Typography, Divider, Select, Button, Spin, Tabs } from 'antd';
+import { Menu, Layout, Card, message, Typography, Divider, Select, Button, Spin, Tabs } from 'antd';
 
 import Maps from './maps/Maps';
 import MyPlans from './MyPlans';
@@ -61,14 +61,14 @@ const AgWqPlan = () => {
   const [userRole, setUserRole] = useState(null);  // User's role (e.g., 'Landowner', 'Resource Conservationist', 'ODA Water Quality Specialist')
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
-	// data/address management for soil data retrieval, design tools, etc
-	const [soilData, setSoilData] = useState(null);
-	const [precipEventsData, setPrecipEventsData] = useState(null);
-	const [location, setLocation] = useState(null); // lat.lng. object
-	const localAddress=useRef(null);
+  // data/address management for soil data retrieval, design tools, etc
+  const [soilData, setSoilData] = useState(null);
+  const [precipEventsData, setPrecipEventsData] = useState(null);
+  const [location, setLocation] = useState(null); // lat.lng. object
+  const localAddress = useRef(null);
   const requestController = useRef(null);
-	const [isLoading, setIsLoading] = useState(false);
-	const [error, setError] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
 
 
@@ -230,7 +230,7 @@ const AgWqPlan = () => {
     setError(null);
     setIsLoading(true);
 
-    setLocation({"latitude": _location.lat, "longitude": _location.lng});
+    setLocation({ "latitude": _location.lat, "longitude": _location.lng });
     // reverse-geococde the selected location to get a human-readable address
     try {
       const result = await locator.locationToAddress(
@@ -305,7 +305,7 @@ const AgWqPlan = () => {
       }
     }
 
-    
+
   }, []);
 
 
@@ -443,7 +443,7 @@ const AgWqPlan = () => {
     });
     return Array.from(tmdlSet).sort();
   }, [practices]);
-  
+
   return (
     <>
       <Content style={{ padding: '8px 8px', }}>
@@ -457,62 +457,61 @@ const AgWqPlan = () => {
               </Text>
             ) : (
               <>
-              <Button type='primary' style={{ fontSize: 'small', float:'right' }}
-                   onClick={() => setLoginModalOpen(true)}>
-                Log in
-              </Button>
+                <Button type='primary' style={{ fontSize: 'small', float: 'right' }}
+                  onClick={() => setLoginModalOpen(true)}>
+                  Log in
+                </Button>
 
-                 <ModalLogin
-                            open={loginModalOpen}
-                            onCancel={() => setLoginModalOpen(false)}
-                            role={userRole}
-                            showCancel={false}
-                            onLoginSuccess={(result) => {
-                                console.log("Login successful:", result);
-                                setUserName(result.user.username);
-                                setUserRole(result.user.role);
-                                _setUserID(result.user.id);
-                                setLoggingIn(false);
-                                setLoginModalOpen(false);
-                            }}
-                            onLoginFailure={(error) => {
-                                console.error("Login failed:", error);
-                                setLoggingIn(false);
-                            }}
-                            onLogout={() => {
-                                console.log("Logged out");
-                                setUserName(null);
-                                setUserRole(null);
-                                setLoggingIn(false);
-                            }}
-                        />
-                    
+                <ModalLogin
+                  open={loginModalOpen}
+                  onCancel={() => setLoginModalOpen(false)}
+                  role={userRole}
+                  showCancel={false}
+                  onLoginSuccess={(result) => {
+                    console.log("Login successful:", result);
+                    setUserName(result.user.username);
+                    setUserRole(result.user.role);
+                    _setUserID(result.user.id);
+                    setLoggingIn(false);
+                    setLoginModalOpen(false);
+                  }}
+                  onLoginFailure={(error) => {
+                    console.error("Login failed:", error);
+                    setLoggingIn(false);
+                  }}
+                  onLogout={() => {
+                    console.log("Logged out");
+                    setUserName(null);
+                    setUserRole(null);
+                    setLoggingIn(false);
+                  }}
+                />
               </>
             )}
           </Title>
 
-            <Paragraph>
-              This tool connects land conditions and goals to agricultural water quality
-              practices, technical assistance, and reference materials. It is the result of collaboration
-              between the Oregon Department of Agriculture (<Link href="https://www.oregon.gov/oda" target="_blank" rel="noreferrer">ODA</Link>) and Oregon State University&apos;s Agricultural Technical Assistance Program (<Link href="https://agwater.oregonstate.edu/agtap" target="_blank" rel="noreferrer">AgTAP</Link>).
-            </Paragraph>
-          <br/>
+          <Paragraph>
+            This tool connects land conditions and goals to agricultural water quality
+            practices, technical assistance, and reference materials. It is the result of collaboration
+            between the Oregon Department of Agriculture (<Link href="https://www.oregon.gov/oda" target="_blank" rel="noreferrer">ODA</Link>) and Oregon State University&apos;s Agricultural Technical Assistance Program (<Link href="https://agwater.oregonstate.edu/agtap" target="_blank" rel="noreferrer">AgTAP</Link>).
+          </Paragraph>
+          <br />
 
           {userRole === 'admin' ? (
             <Menu onClick={({ key }) => setCurrentMode(key)} selectedKeys={[currentMode]} mode="horizontal" items={[
-            { label: 'My Plans', key: 'my_plans' },
-            { label: 'Guides', key: 'guides' },
-            { label: 'Maps', key: 'maps' },
-            { label: 'Calculators', key: 'calculators' },
-            { label: 'Admin Panel', key: 'admin_panel' },
+              { label: 'My Plans', key: 'my_plans' },
+              { label: 'Guides', key: 'guides' },
+              { label: 'Maps', key: 'maps' },
+              { label: 'Calculators', key: 'calculators' },
+              { label: 'Admin Panel', key: 'admin_panel' },
             ]}
-          />
+            />
           ) : (
             <Menu onClick={({ key }) => setCurrentMode(key)} selectedKeys={[currentMode]} mode="horizontal" items={[
-            { label: 'My Plans', key: 'my_plans' },
-            { label: 'Guides', key: 'guides' },
-            { label: 'Maps', key: 'maps' },
-            { label: 'Calculators', key: 'calculators' },
+              { label: 'My Plans', key: 'my_plans' },
+              { label: 'Guides', key: 'guides' },
+              { label: 'Maps', key: 'maps' },
+              { label: 'Calculators', key: 'calculators' },
             ]}
             />
           )}
@@ -568,7 +567,7 @@ const AgWqPlan = () => {
               </>
             )}
 
-            { currentMode === 'guides' && (
+            {currentMode === 'guides' && (
               <PracticesGuide practicesData={practices} />
             )}
 
@@ -589,10 +588,10 @@ const AgWqPlan = () => {
         </Card>
       </Content >
       <Footer style={{ textAlign: 'center' }}>
-      <Divider />
-      <Paragraph>
-        This project has been funded wholly or in part by the U.S. Environmental Protection Agency under assistance agreement 44-02J54901 to Oregon Department of Agriculture. The contents of this document do not necessarily reflect the views and policies of the EPA, nor does the EPA endorse trade names or recommend the use of commercial products mentioned in this document, as well as any images, video, text, or other content created by generative artificial intelligence tools, nor does any such content necessarily reflect the views and policies of the EPA.
-      </Paragraph>
+        <Divider />
+        <Paragraph>
+          This project has been funded wholly or in part by the U.S. Environmental Protection Agency under assistance agreement 44-02J54901 to Oregon Department of Agriculture. The contents of this document do not necessarily reflect the views and policies of the EPA, nor does the EPA endorse trade names or recommend the use of commercial products mentioned in this document, as well as any images, video, text, or other content created by generative artificial intelligence tools, nor does any such content necessarily reflect the views and policies of the EPA.
+        </Paragraph>
       </Footer>
     </>
   );
