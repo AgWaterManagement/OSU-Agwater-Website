@@ -317,7 +317,6 @@ const StepPractices = ({
 				closable
 				onCancel={() => setExpandedImage(null)}
 				style={{ maxWidth: '100vw', top: 0, paddingBottom: 0 }}
-				bodyStyle={{ padding: 0 }}
 				footer={(
 					<Button onClick={() => setExpandedImage(null)}>
 						Close

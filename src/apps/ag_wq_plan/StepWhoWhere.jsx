@@ -8,6 +8,9 @@ import { DeleteOutlined, SaveOutlined } from '@ant-design/icons';
 
 //import ModalLogin from './ModalLogin';
 
+import { LocatorMap, ModalLocatorMap } from './LocatorMap';
+
+
 import Map from '@arcgis/core/Map';
 import MapView from '@arcgis/core/views/MapView';
 import Graphic from '@arcgis/core/Graphic';
@@ -960,6 +963,12 @@ const StepWhoWhere = ({
 
               {!currentPlan?.latitude && !currentPlan?.longitude && (<><br /><ValidationError message="Below, specify the location of the site." /></>)}
 
+
+
+
+              <LocatorMap handleLocationUpdate={(location) => { isDirty.current = true; _setSiteLocation(location); }} mode="point"></LocatorMap>
+
+{/*
               <div style={{ fontSize: '0.9rem', fontStyle: 'italic', marginBottom: 8 }}>
                 Click on the map to set the location of your operation, or search for an address or place using the search box in the top right corner of the map.<span style={{color: 'red'}}>*</span>
               </div>
@@ -975,15 +984,8 @@ const StepWhoWhere = ({
                   countries="US"
                   style={{ position: 'absolute', top: '10px', right: '10px', zIndex: 1000 }}
                 ></arcgis-search>
-                {/*
-                <arcgis-basemap-toggle 
-                  slot="bottom-right" 
-                  view="Map"
-                ></arcgis-basemap-toggle>
-                  */}
-
-
-              </div>
+               
+              </div> */} 
               {/*}
               <div>
                 <Paragraph>
@@ -1107,7 +1109,7 @@ const StepWhoWhere = ({
                 </>
               )}
             </Space>
-
+            
             <Modal
               open={photoPickerOpen}
               title="Add a site photo"

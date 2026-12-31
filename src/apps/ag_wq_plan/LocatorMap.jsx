@@ -1,11 +1,13 @@
 import {  useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { Modal, Typography} from 'antd';
+import { Alert, Button, Modal, Typography} from 'antd';
 //const { Search } = Input;
 const { Text } = Typography;
 
 import Map from "@arcgis/core/Map.js";
+import Point from "@arcgis/core/geometry/Point.js";
 import MapView from "@arcgis/core/views/MapView.js";
+import GraphicsLayer from "@arcgis/core/layers/GraphicsLayer.js";
 import "@arcgis/core/assets/esri/themes/light/main.css";
 import '@arcgis/map-components/components/arcgis-basemap-gallery';
 import '@arcgis/map-components/components/arcgis-expand';
@@ -18,14 +20,22 @@ import Zoom from "@arcgis/core/widgets/Zoom.js";
 
 //const API_BASE = 'https://agwater.org:5556';
 
-const LocatorMap = ({ handleLocationUpdate }) => {
+export const LocatorMap = ({ handleLocationUpdate, mode='point' }) => {
 
 	const mapDiv = useRef(null);
+	const mapViewRef = useRef(null);
+	const graphicsLayerRef = useRef(null);
 	const basemapGalleryRef = useRef(null);
 	const basemapExpandRef = useRef(null);
 	const locateRef = useRef(null);
 	const searchRef = useRef(null);
 	const [latLong, setLatLong] = useState(null);
+	const [polygonPoints, setPolygonPoints] = useState([]);
+	const polygonPointsRef = useRef([]);
+	const modeRef = useRef(mode);
+	const handleLocationUpdateRef = useRef(handleLocationUpdate);
+	modeRef.current = mode;
+	handleLocationUpdateRef.current = handleLocationUpdate;
 
 	useEffect(() => {
 		const basemapGallery = basemapGalleryRef.current;
@@ -36,6 +46,9 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 		const map = new Map({
 			basemap: "topo-vector"
 		});
+		const graphicsLayer = new GraphicsLayer();
+		map.add(graphicsLayer);
+		graphicsLayerRef.current = graphicsLayer;
 
 		// Initialize map view centered on Oregon
 		const view = new MapView({
@@ -48,15 +61,22 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 				maxZoom: 19
 			}
 		});
+		mapViewRef.current = view;
 		basemapGallery.view = view;
 		basemapExpand.view = view;
+		const handleBasemapChange = (event) => {
+			if (event.detail?.name === 'activeBasemap') {
+				basemapExpand.collapse();
+			}
+		};
+		basemapGallery.addEventListener('arcgisPropertyChange', handleBasemapChange);
 
 		const setSelectedLocation = (point) => {
 			if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) return;
 
 			setLatLong({ lat: point.latitude, lng: point.longitude });
-			view.graphics.removeAll();
-			view.graphics.add(new Graphic({
+			graphicsLayer.removeAll();
+			graphicsLayer.add(new Graphic({
 				geometry: point,
 				symbol: {
 					type: 'simple-marker',
@@ -66,12 +86,112 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 				},
 			}));
 			view.goTo({ center: [point.longitude, point.latitude], zoom: 14 });
-			handleLocationUpdate({ lat: point.latitude, lng: point.longitude });
+			handleLocationUpdateRef.current({ lat: point.latitude, lng: point.longitude });
+		};
+
+		const drawPolygon = (points) => {
+			graphicsLayer.removeAll();
+
+			const coordinates = points.map(({ lat, lng }) => [lng, lat]);
+			if (coordinates.length > 1) {
+				graphicsLayer.add(new Graphic({
+					geometry: { type: 'polyline', paths: [coordinates], spatialReference: { wkid: 4326 } },
+					symbol: { type: 'simple-line', color: '#1677ff', width: 3 },
+				}));
+			}
+			if (coordinates.length > 2) {
+				const ring = [...coordinates, coordinates[0]];
+				graphicsLayer.add(new Graphic({
+					geometry: { type: 'polygon', rings: [ring], spatialReference: { wkid: 4326 } },
+					symbol: {
+						type: 'simple-fill',
+						color: [22, 119, 255, 0.15],
+						outline: { color: '#1677ff', width: 2 },
+					},
+				}));
+			}
+
+			graphicsLayer.addMany(points.map(({ lat, lng }, index) => new Graphic({
+				geometry: { type: 'point', latitude: lat, longitude: lng },
+				symbol: {
+					type: 'simple-marker',
+					color: '#1677ff',
+					size: 12,
+					outline: { color: '#ffffff', width: 2 },
+				},
+				attributes: { vertex: index + 1 },
+			})));
+		};
+
+		const addPolygonPoint = (point) => {
+			if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) return;
+
+			const nextPoints = [...polygonPointsRef.current, { lat: point.latitude, lng: point.longitude }];
+			polygonPointsRef.current = nextPoints;
+			setPolygonPoints(nextPoints);
+			setLatLong(null);
+			drawPolygon(nextPoints);
+			handleLocationUpdateRef.current(nextPoints);
+		};
+
+		const handlePointInput = (point) => {
+			if (modeRef.current === 'polygon') {
+				addPolygonPoint(point);
+			} else {
+				setSelectedLocation(point);
+			}
 		};
 
 		const clickHandle = view.on('click', (event) => {
 			const point = view.toMap(event);
-			setSelectedLocation(point);
+			handlePointInput(point);
+		});
+
+		let draggedVertexIndex = null;
+		const dragHandle = view.on('drag', (event) => {
+			if (modeRef.current !== 'polygon') return;
+
+			if (event.action === 'start') {
+				draggedVertexIndex = null;
+				const nearestVertex = polygonPointsRef.current
+					.map(({ lat, lng }, index) => {
+						const screenPoint = view.toScreen(new Point({
+							latitude: lat,
+							longitude: lng,
+							spatialReference: { wkid: 4326 },
+						}));
+						if (!screenPoint) return { index, distance: Infinity };
+						return {
+							index,
+							distance: Math.hypot(screenPoint.x - event.x, screenPoint.y - event.y),
+						};
+					})
+					.filter(({ distance }) => distance <= 16)
+					.sort((a, b) => a.distance - b.distance)[0];
+
+				if (nearestVertex) {
+					draggedVertexIndex = nearestVertex.index;
+					event.stopPropagation();
+				}
+			} else if (draggedVertexIndex !== null) {
+				event.stopPropagation();
+				if (event.action === 'update') {
+					const point = view.toMap(event);
+					if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) return;
+
+					const nextPoints = polygonPointsRef.current.map((vertex, index) => (
+						index === draggedVertexIndex
+							? { lat: point.latitude, lng: point.longitude }
+							: vertex
+					));
+					polygonPointsRef.current = nextPoints;
+					setPolygonPoints(nextPoints);
+					drawPolygon(nextPoints);
+					handleLocationUpdateRef.current(nextPoints);
+				} else if (event.action === 'end') {
+					draggedVertexIndex = null;
+				}
+			}
 		});
 
 		// Search component (addresses and places).
@@ -81,7 +201,7 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 			const point = geometry?.latitude != null && geometry?.longitude != null
 				? geometry
 				: geometry?.extent?.center;
-			if (point) setSelectedLocation(point);
+			if (point && modeRef.current === 'point') handlePointInput(point);
 		};
 		search?.addEventListener('arcgisSelectResult', handleSearchResult);
 		if (search) {
@@ -93,8 +213,8 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 		const locate = locateRef.current;
 		const handleLocateSuccess = (event) => {
 			const position = event.detail?.position;
-			if (position) {
-				setSelectedLocation({
+			if (position && modeRef.current === 'point') {
+				handlePointInput({
 					latitude: position.coords.latitude,
 					longitude: position.coords.longitude,
 				});
@@ -129,6 +249,8 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 		// Cleanup
 		return () => {
 			clickHandle.remove();
+			dragHandle.remove();
+			basemapGallery.removeEventListener('arcgisPropertyChange', handleBasemapChange);
 			search?.removeEventListener('arcgisSelectResult', handleSearchResult);
 			locate?.removeEventListener('arcgisSuccess', handleLocateSuccess);
 			basemapGallery.view = null;
@@ -140,9 +262,19 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 			view.ui.remove(zoom);
 			zoom.destroy();
 			view.destroy();
+			mapViewRef.current = null;
+			graphicsLayerRef.current = null;
 		};
 
-	}, [handleLocationUpdate]);
+	}, []);
+
+	const clearPolygon = () => {
+		polygonPointsRef.current = [];
+		setPolygonPoints([]);
+		graphicsLayerRef.current?.removeAll();
+		mapViewRef.current?.graphics.removeAll();
+		handleLocationUpdateRef.current([]);
+	};
 
 	return (
 		<>
@@ -172,6 +304,14 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 					/>
 				</arcgis-expand>
 			</div>
+			{mode === 'polygon' && (
+				<div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
+					<Alert message={`Click on the map to add polygon vertices. Click 'Clear points' to remove all vertices.  ${polygonPoints.length} points are currently selected`} type="info" showIcon />
+					<Button	onClick={clearPolygon} disabled={polygonPoints.length === 0}>
+						Clear points
+					</Button>
+				</div>
+			)}
 			{latLong && (
 				<Text type="secondary">
 					Selected location: {latLong.lat.toFixed(5)}, {latLong.lng.toFixed(5)}
@@ -183,14 +323,14 @@ const LocatorMap = ({ handleLocationUpdate }) => {
 
 LocatorMap.propTypes = {
 	handleLocationUpdate: PropTypes.func.isRequired,
+	mode: PropTypes.oneOf(['point', 'polygon']),
 };
 
 
 
-const ModalLocatorMap = ({ isOpen, setIsOpen, handleLocationUpdate }) => {
+export const ModalLocatorMap = ({ isOpen, setIsOpen, handleLocationUpdate, mode = 'point' }) => {
 
 	const handleOk = () => {
-
 		setIsOpen(false);
 	};
 
@@ -201,7 +341,7 @@ const ModalLocatorMap = ({ isOpen, setIsOpen, handleLocationUpdate }) => {
 	return (
 		<>
 			<Modal
-				title="Select LocateLocation"
+				title="Select Location"
 		        closable={{ 'aria-label': 'Custom Close Button' }}
         		open={isOpen}
     		    onOk={handleOk}
@@ -216,7 +356,7 @@ const ModalLocatorMap = ({ isOpen, setIsOpen, handleLocationUpdate }) => {
 			    }}			>
 				<Text type="secondary">Click on the map to select a location, or use the
 					 search tool to find an address or place.</Text>
-				<LocatorMap handleLocationUpdate={handleLocationUpdate} />
+				<LocatorMap handleLocationUpdate={handleLocationUpdate} mode={mode} />
 			</Modal>
 		</>
 	);
@@ -226,6 +366,7 @@ ModalLocatorMap.propTypes = {
 	isOpen: PropTypes.bool.isRequired,
 	setIsOpen: PropTypes.func.isRequired,
 	handleLocationUpdate: PropTypes.func.isRequired,
+	mode: PropTypes.oneOf(['point', 'polygon']),
 };
 
 export default ModalLocatorMap;

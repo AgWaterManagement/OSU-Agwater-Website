@@ -1,6 +1,8 @@
 import PropTypes from 'prop-types';
-import { Card, Carousel, Checkbox, Col, Descriptions, Divider, Grid, Input, InputNumber, Row, Space, Spin, Tag, Typography } from 'antd';
+import { Card, Carousel, Checkbox, Col, Descriptions, Divider, Grid, Input, InputNumber, Row, Select, Space, Spin, Tag, Typography } from 'antd';
 import ComplianceInfo from './ComplianceInfo';
+
+import { LocatorMap, ModalLocatorMap } from './LocatorMap';
 
 const { Paragraph, Text, Title } = Typography;
 
@@ -26,7 +28,7 @@ const Practice = ({
 		return practice?.[camelKey] ?? practice?.[snakeKey] ?? '';
 	};
 
-	
+
 	const displayValue = (value, fallback = 'Not provided') => {
 		if (value === null || value === undefined || value === '') return fallback;
 		if (typeof value === 'string' || typeof value === 'number') return String(value);
@@ -86,9 +88,9 @@ const Practice = ({
 					</Col>
 
 					<Col sm={12} md={6} style={{ padding: 8 }}>
-					<Card size="small" title="Costs" style={{ padding: 0, marginBottom: 8 }}>
-						{practice?.costs || 'No cost details available.'}
-					</Card>
+						<Card size="small" title="Costs" style={{ padding: 0, marginBottom: 8 }}>
+							{practice?.costs || 'No cost details available.'}
+						</Card>
 					</Col>
 
 					<Col sm={12} md={6} style={{ padding: 8 }}>
@@ -170,53 +172,67 @@ const Practice = ({
 
 			{selected >= 0 && (
 				<>
-				<Divider />
+					<Divider />
+							<Descriptions
+								title="Implementation Details"
+								bordered
+								column={{ xs: 1, sm: 2 }}
+								size="small"
+								style={{ maxWidth: 800,marginBottom: 16 }}
+								layout="vertical"
+							>
+								<Descriptions.Item label="Planned Extent" span={1}>
+									<InputNumber
+										min={0}
+										precision={2}
+										style={{ width: '16em' }}
+										aria-label={`Planned extent for ${practice.short_title || practice.title}`}
+										placeholder="Enter extent amount"
+										value={null}
+										onChange={(quantity) => updatePracticeDetails(practice.id, { quantity })}
+									/>
+								</Descriptions.Item>
 
-				<Descriptions
-					title="Implementation Details"
-					bordered
-					column={{ xs: 1, sm: 2 }}
-					size="small"
-					style={{ marginBottom: 16 }}
-				>
-					<Descriptions.Item label="Planned Extent">
-						<InputNumber
-							min={0}
-							precision={2}
-							style={{ width: '16em' }}
-							aria-label={`Planned extent for ${practice.short_title || practice.title}`}
-							placeholder="Enter extent amount"
-							value={null}
-							onChange={(quantity) => updatePracticeDetails(practice.id, { quantity })}
-						/>
-					</Descriptions.Item>
-					<Descriptions.Item label="Unit of Measure">
-						<Input
-							value={practice.unit_of_measure || ''}
-							aria-label={`Unit of measure for ${practice.short_title || practice.title}`}
-							placeholder="Enter unit of measure (e.g. acres, feet, etc.)"
-						/>
-					</Descriptions.Item>
-					{practice.implementation_options?.length > 0 && (
-						<Descriptions.Item label="Implementation Options">
-							<Text>Select all that apply:</Text>
-							{practice.implementation_options.map((option, index) => (
-								<div key={`${practice.id}-option-${index}`}>
-									<Checkbox>{option}</Checkbox>
-								</div>
-							))}
-						</Descriptions.Item>
-					)}
-					<Descriptions.Item label="Intentions / Notes">
-						<Input.TextArea
-							aria-label={`Intentions and notes for ${practice.short_title || practice.title}`}
-							placeholder="Describe how this practice may fit into the operation..."
-							rows={3}
-							value=""
-							onChange={(event) => updatePracticeDetails(practice.id, { description: event.target.value })}
-						/>
-					</Descriptions.Item>
-				</Descriptions>
+								<Descriptions.Item label="Unit of Measure" span={1}>
+									<Select
+										style={{ width: '10em', marginLeft: 8 }}
+										defaultValue={practice.unit_of_measure || undefined}
+										aria-label={`Unit of measure for ${practice.short_title || practice.title}`}
+										placeholder="Select unit"
+										options={['acres', 'hectares', 'sq. feet', 'feet', 'meters'].map((unit) => ({
+											value: unit,
+											label: unit,
+										}))}
+										onChange={(unit_of_measure) => updatePracticeDetails(practice.id, { unit_of_measure })}
+									/>
+								</Descriptions.Item>
+								
+								{practice.implementation_options?.length > 0 && (
+									<>
+										<Descriptions.Item label="Implementation Options">
+											<Text>Select all that apply:</Text>
+											{practice.implementation_options.map((option, index) => (
+												<div key={`${practice.id}-option-${index}`}>
+													<Checkbox>{option}</Checkbox>
+												</div>
+											))}
+										</Descriptions.Item>
+									</>
+								)}
+								<Descriptions.Item label="Intentions / Notes" span='filled'>
+									<Input.TextArea
+										aria-label={`Intentions and notes for ${practice.short_title || practice.title}`}
+										placeholder="Describe how this practice may fit into the operation..."
+										rows={3}
+										value=""
+										onChange={(event) => updatePracticeDetails(practice.id, { description: event.target.value })}
+									/>
+								</Descriptions.Item>
+								<Descriptions.Item label="Site Location" span='filled'>
+									<LocatorMap handleLocationUpdate={(location) => updatePracticeDetails(practice.id, { location })}
+												mode="polygon" />
+								</Descriptions.Item>
+							</Descriptions>
 				</>
 			)}
 		</>

@@ -446,8 +446,7 @@ const AgWqPlan = () => {
 
   return (
     <>
-      <Content style={{ padding: '8px 8px', }}>
-        <Card>
+        <Card style={{ margin: '0', padding: '0' }}>
           <PageRating pageID='/apps/ag_wq_plan' />
           <br />
           <Title level={3}>Water Quality Practices Planner
@@ -586,7 +585,6 @@ const AgWqPlan = () => {
 
           </Spin>
         </Card>
-      </Content >
       <Footer style={{ textAlign: 'center' }}>
         <Divider />
         <Paragraph>
